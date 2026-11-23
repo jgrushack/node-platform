@@ -5,7 +5,8 @@
  * - NodeYearsBadge: NODE registration count. ≥5 = gold shimmer with medal. <5 = orange.
  * - BurnsBadge: Total Burning Man attendance count.
  * - BuildBadge: Aggregated build count.
- * - SecretSantaBadge / NodesgivingBadge: placeholders, data TBA.
+ * - NodesgivingBadge: "Nodesgiving <year>" entries in node_events_attended.
+ * - SecretSantaBadge: "Secret Santa <year>" entries in node_events_attended.
  */
 import { Crown, Medal, Flame, Hammer, Gift, Utensils } from "lucide-react";
 
@@ -160,28 +161,45 @@ export function BuildBadge({ count }: BuildBadgeProps) {
   );
 }
 
-// ── Secret Santa Badge (placeholder — data TBA) ──────────────────
+// ── Secret Santa Badge ────────────────────────────────────────────
+// 🎁 Santa — "Secret Santa <year>" in node_events_attended, added at the draw.
 
-export function SecretSantaBadge({ participated }: { participated: boolean }) {
-  if (!participated) return null;
+export const countSecretSanta = (events: string[]) =>
+  events.filter((e) => e.startsWith("Secret Santa")).length;
+
+export function SecretSantaBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
 
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-red-500/15 border border-red-500/20 px-2.5 py-1 text-xs font-bold text-red-400">
+    <span
+      title={`Secret Santa${count > 1 ? ` ${count}×` : ""}`}
+      className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/20 px-2.5 py-1 text-xs font-bold text-red-400"
+    >
       <Gift className="h-3.5 w-3.5" />
       Santa
+      {count > 1 && <span className="tabular-nums">×{count}</span>}
     </span>
   );
 }
 
-// ── Nodesgiving Badge (placeholder — data TBA) ───────────────────
+// ── Nodesgiving Badge ─────────────────────────────────────────────
+// 🍴 Nodesgiving — earned by attending (profiles.node_events_attended has
+// "Nodesgiving <year>"). Shows a count once someone has attended more than one.
 
-export function NodesgivingBadge({ participated }: { participated: boolean }) {
-  if (!participated) return null;
+export const countNodesgiving = (events: string[]) =>
+  events.filter((e) => e.startsWith("Nodesgiving")).length;
+
+export function NodesgivingBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
 
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber/15 border border-amber/20 px-2.5 py-1 text-xs font-bold text-amber">
+    <span
+      title={`Attended Nodesgiving${count > 1 ? ` ${count}×` : ""}`}
+      className="inline-flex items-center gap-1 rounded-full bg-amber/15 border border-amber/20 px-2.5 py-1 text-xs font-bold text-amber"
+    >
       <Utensils className="h-3.5 w-3.5" />
       Nodesgiving
+      {count > 1 && <span className="tabular-nums">×{count}</span>}
     </span>
   );
 }

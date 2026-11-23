@@ -5,6 +5,7 @@ import { campMessageEmail } from "./templates/camp-message";
 import { calendarInviteEmail } from "./templates/calendar-invite";
 import { duesPaymentFailedEmail } from "./templates/dues-payment-failed";
 import { lockedInEmail } from "./templates/locked-in";
+import { secretSantaMatchEmail } from "./templates/secret-santa-match";
 import { buildInviteIcs, type IcsEvent, type IcsOrganizer } from "@/lib/calendar/ics";
 
 /** Strip HTML tags and decode entities into plain text for email fallback. */
@@ -251,4 +252,35 @@ export async function sendLockedInEmail(
     return { error: error.message };
   }
   return { success: true };
+}
+
+/** One personalised match email per giver, sent via Resend batch (≤100 per call). */
+export async function sendSecretSantaMatchBatch(
+  messages: ({ email: string } & Parameters<typeof secretSantaMatchEmail>[0])[]
+): Promise<{ sent: number; failed: number }> {
+  let sent = 0;
+  let failed = 0;
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100);
+    const { error } = await getResend().batch.send(
+      chunk.map(({ email, ...rest }) => {
+        const html = secretSantaMatchEmail(rest);
+        return {
+          from: FROM_EMAIL,
+          replyTo: REPLY_TO_EMAIL,
+          to: email,
+          subject: "Your NODE Secret Santa match \u{1F381}",
+          html,
+          text: htmlToPlainText(html),
+        };
+      })
+    );
+    if (error) {
+      console.error("[sendSecretSantaMatchBatch]", error);
+      failed += chunk.length;
+    } else {
+      sent += chunk.length;
+    }
+  }
+  return { sent, failed };
 }
