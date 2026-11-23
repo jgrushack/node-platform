@@ -753,6 +753,37 @@ export default function ProfilePage() {
                 />
               </div>
             </div>
+
+            <Separator className="bg-pink-500/10" />
+
+            {/* Nodesgiving Years */}
+            <div className="space-y-2">
+              <Label className="text-sand-400 text-xs uppercase tracking-wider">
+                <span aria-hidden="true" className="mr-1">🦃</span>
+                Nodesgiving Years
+              </Label>
+              <div className="flex flex-wrap items-center gap-2">
+                {readOnly.nodeEventsAttended
+                  .filter((e) => e.startsWith("Nodesgiving"))
+                  .sort()
+                  .map((event) => (
+                    <Badge
+                      key={event}
+                      className="bg-amber/20 text-amber hover:bg-amber/30 cursor-pointer gap-1 pr-1.5"
+                      onClick={() => removeNodeEvent(event)}
+                    >
+                      {event.replace("Nodesgiving ", "")}
+                      <X className="h-3 w-3" />
+                    </Badge>
+                  ))}
+                <EventYearAdder
+                  prefix="Nodesgiving"
+                  existing={readOnly.nodeEventsAttended}
+                  onAdd={(entry) => addNodeEvent(entry)}
+                  years={NODESGIVING_YEARS}
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </motion.div>
@@ -872,6 +903,8 @@ const COMMON_BURNS = [
 ];
 
 const BURN_YEARS = Array.from({ length: 2026 - 1986 + 1 }, (_, i) => 2026 - i);
+// Nodesgiving is off-playa, so it ran in 2020/2021 too.
+const NODESGIVING_YEARS = Array.from({ length: 2026 - 2018 + 1 }, (_, i) => 2026 - i);
 const EVENT_YEARS = Array.from({ length: 2026 - 2017 + 1 }, (_, i) => 2026 - i).filter((y) => y !== 2020 && y !== 2021 && y !== 2017);
 
 function BurnAdder({
@@ -976,10 +1009,12 @@ function EventYearAdder({
   prefix,
   existing,
   onAdd,
+  years = EVENT_YEARS,
 }: {
-  prefix: "Build" | "Strike";
+  prefix: "Build" | "Strike" | "Nodesgiving";
   existing: string[];
   onAdd: (entry: string) => void;
+  years?: number[];
 }) {
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState("");
@@ -1020,7 +1055,7 @@ function EventYearAdder({
         className="h-8 rounded-md border border-pink-500/20 bg-transparent px-2 text-sm text-sand-200 focus:outline-none focus:ring-2 focus:ring-pink-500/30"
       >
         <option value="" className="bg-blue-950">Year</option>
-        {EVENT_YEARS.filter((y) => !existingYears.includes(y)).map((y) => (
+        {years.filter((y) => !existingYears.includes(y)).map((y) => (
           <option key={y} value={y} className="bg-blue-950">{y}</option>
         ))}
       </select>

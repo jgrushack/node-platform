@@ -8,7 +8,7 @@
  * - NodesgivingBadge: "Nodesgiving <year>" entries in node_events_attended.
  * - SecretSantaBadge: "Secret Santa <year>" entries in node_events_attended.
  */
-import { Crown, Medal, Flame, Hammer, Gift, Utensils } from "lucide-react";
+import { Crown, Medal, Flame, Hammer, Gift } from "lucide-react";
 
 /** Tiny inline NODE mark for use inside badges */
 function NodeMark({ className }: { className?: string }) {
@@ -183,8 +183,8 @@ export function SecretSantaBadge({ count }: { count: number }) {
 }
 
 // ── Nodesgiving Badge ─────────────────────────────────────────────
-// 🍴 Nodesgiving — earned by attending (profiles.node_events_attended has
-// "Nodesgiving <year>"). Shows a count once someone has attended more than one.
+// 🦃{count} — Nodesgiving years attended ("Nodesgiving <year>" entries in
+// profiles.node_events_attended; members add past years on their profile).
 
 export const countNodesgiving = (events: string[]) =>
   events.filter((e) => e.startsWith("Nodesgiving")).length;
@@ -194,12 +194,12 @@ export function NodesgivingBadge({ count }: { count: number }) {
 
   return (
     <span
-      title={`Attended Nodesgiving${count > 1 ? ` ${count}×` : ""}`}
-      className="inline-flex items-center gap-1 rounded-full bg-amber/15 border border-amber/20 px-2.5 py-1 text-xs font-bold text-amber"
+      title={`Nodesgiving × ${count}`}
+      className="inline-flex items-center gap-1 rounded-full bg-amber/15 border border-amber/20 px-2.5 py-1 text-xs font-bold text-amber tabular-nums"
     >
-      <Utensils className="h-3.5 w-3.5" />
-      Nodesgiving
-      {count > 1 && <span className="tabular-nums">×{count}</span>}
+      <span aria-hidden="true" className="text-[13px] leading-none">🦃</span>
+      <span className="sr-only">Nodesgiving years:</span>
+      {count}
     </span>
   );
 }
