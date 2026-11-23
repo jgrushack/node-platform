@@ -269,7 +269,7 @@ export async function sendSecretSantaMatchBatch(
           from: FROM_EMAIL,
           replyTo: REPLY_TO_EMAIL,
           to: email,
-          subject: "Your NODE Secret Santa match \u{1F381}",
+          subject: "Your Nodes Getting match \u{1F381}",
           html,
           text: htmlToPlainText(html),
         };

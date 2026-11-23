@@ -29,11 +29,11 @@ function friendly(error: { code?: string; message: string }, fallback: string) {
 
 export async function getSecretSanta(): Promise<SecretSantaData | { error: string }> {
   const { supabase, user } = await session();
-  if (!user) return { error: "Please sign in to view Secret Santa." };
+  if (!user) return { error: "Please sign in to view Nodes Getting." };
   const { data, error } = await supabase.rpc("get_secret_santa", { p_year: SECRET_SANTA_YEAR });
   if (error || !data) {
     console.error("[getSecretSanta]", error);
-    return { error: "Secret Santa could not be loaded. Please try again shortly." };
+    return { error: "Nodes Getting could not be loaded. Please try again shortly." };
   }
   return data as SecretSantaData;
 }
@@ -46,7 +46,7 @@ async function mutate(name: string, args: Record<string, unknown>): Promise<Resu
     console.error(`[${name}]`, error);
     return { error: friendly(error, "Your changes could not be saved. Please try again.") };
   }
-  revalidatePath("/dashboard/secret-santa");
+  revalidatePath("/dashboard/nodes-getting");
   return { success: true };
 }
 
@@ -136,15 +136,15 @@ export async function runSecretSantaDraw(): Promise<
     if (!g.email) return [];
     return [{
       email: g.email,
-      firstName: g.firstName || "Santa",
+      firstName: g.firstName || "friend",
       recipientName: r.name || "a fellow NODE",
       budgetDollars,
-      pageUrl: `${site}/dashboard/secret-santa`,
+      pageUrl: `${site}/dashboard/nodes-getting`,
     }];
   });
   const { sent: emailed } = await sendSecretSantaMatchBatch(messages);
 
-  revalidatePath("/dashboard/secret-santa");
+  revalidatePath("/dashboard/nodes-getting");
   revalidatePath("/dashboard");
   return {
     success: true,

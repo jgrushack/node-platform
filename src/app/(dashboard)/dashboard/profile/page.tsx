@@ -28,8 +28,8 @@ import {
   BuildBadge,
   NodesgivingBadge,
   countNodesgiving,
-  SecretSantaBadge,
-  countSecretSanta,
+  NodesGettingBadge,
+  countNodesGetting,
   TenureBadge,
 } from "@/components/ui/tenure-badge";
 import { deleteAccount } from "@/lib/actions/account";
@@ -672,7 +672,7 @@ export default function ProfilePage() {
               <BurnsBadge count={readOnly.yearsAttended.length + (profile?.other_burns ?? []).length} />
               <BuildBadge count={readOnly.nodeEventsAttended.filter((e) => e.startsWith("Build")).length} />
               <NodesgivingBadge count={countNodesgiving(readOnly.nodeEventsAttended)} />
-              <SecretSantaBadge count={countSecretSanta(readOnly.nodeEventsAttended)} />
+              <NodesGettingBadge count={countNodesGetting(readOnly.nodeEventsAttended)} />
             </div>
 
             {/* Years Attended NODE */}

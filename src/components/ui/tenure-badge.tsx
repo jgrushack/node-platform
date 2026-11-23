@@ -6,7 +6,7 @@
  * - BurnsBadge: Total Burning Man attendance count.
  * - BuildBadge: Aggregated build count.
  * - NodesgivingBadge: "Nodesgiving <year>" entries in node_events_attended.
- * - SecretSantaBadge: "Secret Santa <year>" entries in node_events_attended.
+ * - NodesGettingBadge: "Nodes Getting <year>" entries (gift exchange).
  */
 import { Crown, Medal, Flame, Hammer, Gift } from "lucide-react";
 
@@ -161,23 +161,24 @@ export function BuildBadge({ count }: BuildBadgeProps) {
   );
 }
 
-// ── Secret Santa Badge ────────────────────────────────────────────
-// 🎁 Santa — "Secret Santa <year>" in node_events_attended, added at the draw.
+// ── Nodes Getting Badge ───────────────────────────────────────────
+// 🎁{count} — Nodes Getting gift exchanges joined ("Nodes Getting <year>" in
+// node_events_attended, added at the draw).
 
-export const countSecretSanta = (events: string[]) =>
-  events.filter((e) => e.startsWith("Secret Santa")).length;
+export const countNodesGetting = (events: string[]) =>
+  events.filter((e) => e.startsWith("Nodes Getting")).length;
 
-export function SecretSantaBadge({ count }: { count: number }) {
+export function NodesGettingBadge({ count }: { count: number }) {
   if (count <= 0) return null;
 
   return (
     <span
-      title={`Secret Santa${count > 1 ? ` ${count}×` : ""}`}
-      className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/20 px-2.5 py-1 text-xs font-bold text-red-400"
+      title={`Nodes Getting × ${count}`}
+      className="inline-flex items-center gap-1 rounded-full bg-pink-500/15 border border-pink-500/20 px-2.5 py-1 text-xs font-bold text-pink-300 tabular-nums"
     >
       <Gift className="h-3.5 w-3.5" />
-      Santa
-      {count > 1 && <span className="tabular-nums">×{count}</span>}
+      <span className="sr-only">Nodes Getting exchanges:</span>
+      {count}
     </span>
   );
 }

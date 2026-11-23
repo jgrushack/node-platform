@@ -44,8 +44,8 @@ import {
   BuildBadge,
   NodesgivingBadge,
   countNodesgiving,
-  SecretSantaBadge,
-  countSecretSanta,
+  NodesGettingBadge,
+  countNodesGetting,
   TenureBadge,
 } from "@/components/ui/tenure-badge";
 
@@ -434,7 +434,7 @@ export default function MembersPage() {
                 <BurnsBadge count={member.yearsCount + (member.other_burns.length)} />
                 <BuildBadge count={member.node_events_attended.filter((e) => e.startsWith("Build")).length} />
                 <NodesgivingBadge count={countNodesgiving(member.node_events_attended)} />
-                <SecretSantaBadge count={countSecretSanta(member.node_events_attended)} />
+                <NodesGettingBadge count={countNodesGetting(member.node_events_attended)} />
               </div>
             </motion.div>
           ))}
@@ -492,7 +492,7 @@ export default function MembersPage() {
                         <BurnsBadge count={totalBurns} />
                         <BuildBadge count={buildCount} />
                         <NodesgivingBadge count={countNodesgiving(member.node_events_attended)} />
-                        <SecretSantaBadge count={countSecretSanta(member.node_events_attended)} />
+                        <NodesGettingBadge count={countNodesGetting(member.node_events_attended)} />
                       </div>
                     </div>
                   </CardContent>

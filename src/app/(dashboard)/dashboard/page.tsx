@@ -26,7 +26,7 @@ import { createClient } from "@/lib/supabase/client";
 import { bmCalendarEvents } from "@/lib/data/bm-calendar";
 import { OnboardingChecklist } from "@/components/onboarding/onboarding-checklist";
 import { StorageSurveyModal } from "@/components/dashboard/storage-survey-modal";
-import { SecretSantaBanner } from "@/components/dashboard/secret-santa-banner";
+import { NodesGettingBanner } from "@/components/dashboard/nodes-getting-banner";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -874,7 +874,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <SecretSantaBanner />
+      <NodesGettingBanner />
 
       {/* One-time storage survey — every user answers once */}
       <StorageSurveyModal
