@@ -17,7 +17,19 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"password" | "magic">("magic");
   const [magicSent, setMagicSent] = useState(false);
+  const [inApp, setInApp] = useState(false);
   const searchParams = useSearchParams();
+
+  // Inside the iPhone app a magic link opens Safari, not the app, so the
+  // app starts on password sign-in. The app marks itself in the user agent
+  // (see mobile/capacitor.config.json).
+  useEffect(() => {
+    if (!navigator.userAgent.includes("NODEApp")) return;
+    queueMicrotask(() => {
+      setInApp(true);
+      setMode("password");
+    });
+  }, []);
 
   useEffect(() => {
     if (searchParams.get("error") === "link_expired") {
@@ -170,7 +182,9 @@ export default function LoginPage() {
         className="w-full text-center text-sm text-sand-400 hover:text-sand-200 transition-colors"
       >
         {mode === "password"
-          ? "Sign in with a magic link instead"
+          ? inApp
+            ? "Email me a magic link (opens in Safari)"
+            : "Sign in with a magic link instead"
           : "Sign in with password instead"}
       </button>
 

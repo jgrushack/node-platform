@@ -11,6 +11,7 @@
   "ios": {
     "backgroundColor": "#0F0120",
     "contentInset": "always",
+    "appendUserAgent": "NODEApp",
     "allowsLinkPreview": false
   }
 }
