@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { SEASON } from "@/lib/season";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -173,7 +175,18 @@ export default function LoginPage() {
       </button>
 
       <p className="text-center text-sm text-sand-400">
-        2027 applications coming soon
+        {SEASON.applications === "open" ? (
+          <>
+            New here?{" "}
+            <Link href="/apply" className="font-medium text-pink-400 underline underline-offset-4 hover:text-pink-300">
+              Apply to camp with us
+            </Link>
+          </>
+        ) : SEASON.applications === "referral" ? (
+          `New here? NODE ${SEASON.year} grows by referral. Ask the camper who invited you for the application link.`
+        ) : (
+          `New here? Applications for NODE ${SEASON.year} aren't open yet.`
+        )}
       </p>
     </form>
   );

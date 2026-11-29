@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { GradientMesh } from "@/components/background/gradient-mesh";
 import "./globals.css";
+import { SEASON_TITLE } from "@/lib/season";
 
 const exo2 = Exo_2({
   variable: "--font-exo2",
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "https://node.family"
   ),
   openGraph: {
-    title: "NODE 2026",
+    title: SEASON_TITLE,
     description:
       "Art, music, and communal effort on the playa. The point where you connect to something larger.",
     siteName: "NODE",
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "NODE 2026",
+    title: SEASON_TITLE,
     description:
       "Art, music, and communal effort on the playa. The point where you connect to something larger.",
   },
@@ -83,7 +84,7 @@ export default function RootLayout({
           <GradientMesh />
           {children}
           <footer className="py-6 text-center text-xs text-sand-500">
-            &copy; NODE 2026
+            &copy; NODE {new Date().getFullYear()}
           </footer>
           <Toaster />
         </TooltipProvider>

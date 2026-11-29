@@ -29,17 +29,22 @@ function NodeLogo({ className }: { className?: string }) {
   );
 }
 import { createClient } from "@/lib/supabase/client";
+import { SEASON } from "@/lib/season";
 
 function NodeIcon({ className }: { className?: string }) {
   return <NodeLogo className={className} />;
 }
 
+const applyNavItem = { href: "/apply", label: "Apply", icon: FileText };
+
+// Apply is only advertised publicly while applications are fully open. In
+// referral mode the page still works by direct link.
 const publicNavItems = [
   { href: "/", label: "Home", icon: NodeIcon },
   { href: "/about", label: "About", icon: Users },
   { href: "/vibes", label: "Vibes", icon: Sparkles },
   { href: "/pics", label: "Gallery", icon: ImageIcon },
-  { href: "/apply", label: "Apply", icon: FileText },
+  ...(SEASON.applications === "open" ? [applyNavItem] : []),
 ];
 
 const memberNavItems = [
@@ -52,7 +57,9 @@ const memberExpandedNavItems = [
   { href: "/about", label: "About", icon: Users },
   { href: "/vibes", label: "Vibes", icon: Sparkles },
   { href: "/pics", label: "Gallery", icon: ImageIcon },
-  { href: "/apply", label: "Apply", icon: FileText },
+  // Members are the ones who hand out the link, so they keep it unless
+  // applications are closed outright.
+  ...(SEASON.applications === "closed" ? [] : [applyNavItem]),
 ];
 
 const DOCK_EXPANDED_KEY = "node:dock-expanded";
@@ -146,7 +153,7 @@ function DesktopDock({ user, loading, expanded, setExpanded }: DockProps) {
   }
 
   return (
-    <nav className="fixed top-6 left-1/2 z-50 hidden -translate-x-1/2 md:flex items-center gap-3 whitespace-nowrap">
+    <nav aria-label="Main" className="fixed top-6 left-1/2 z-50 hidden -translate-x-1/2 md:flex items-center gap-3 whitespace-nowrap">
       {/* Main nav pill */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -187,7 +194,7 @@ function DesktopDock({ user, loading, expanded, setExpanded }: DockProps) {
                 : pathname.startsWith(item.href);
 
             return (
-              <Link key={item.href} href={item.href}>
+              <Link key={item.href} href={item.href} aria-current={isActive ? "page" : undefined}>
                 <motion.div
                   className={`relative flex items-center gap-2 rounded-full px-3 py-2 transition-colors ${
                     isActive
@@ -200,7 +207,7 @@ function DesktopDock({ user, loading, expanded, setExpanded }: DockProps) {
                   whileTap={{ scale: 0.97 }}
                   transition={{ type: "spring", stiffness: 300, damping: 20 }}
                 >
-                  <item.icon className="h-4 w-4" />
+                  <item.icon className="h-4 w-4" aria-hidden="true" />
                   <span className="text-sm font-medium">{item.label}</span>
                 </motion.div>
               </Link>
@@ -262,6 +269,10 @@ function MobileDock({ user, loading, expanded, setExpanded }: DockProps) {
       : memberNavItems
     : publicNavItems;
 
+  // Icons get a visible label whenever the set is small enough to fit a
+  // phone; the expanded member set stays icon-only with accessible names.
+  const showLabels = navItems.length <= 4;
+
   useEffect(() => {
     let lastY = window.scrollY;
     function onScroll() {
@@ -282,6 +293,7 @@ function MobileDock({ user, loading, expanded, setExpanded }: DockProps) {
 
   return (
     <motion.nav
+      aria-label="Main"
       className="fixed bottom-6 left-1/2 z-50 md:hidden -translate-x-1/2"
       initial={{ y: 100, opacity: 0 }}
       animate={{ y: visible ? 0 : 100, opacity: visible ? 1 : 0 }}
@@ -315,9 +327,16 @@ function MobileDock({ user, loading, expanded, setExpanded }: DockProps) {
                 : pathname.startsWith(item.href);
 
             return (
-              <Link key={item.href} href={item.href}>
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-label={showLabels ? undefined : item.label}
+                aria-current={isActive ? "page" : undefined}
+              >
                 <div
-                  className={`flex items-center justify-center rounded-full p-3 transition-colors ${
+                  className={`flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-full transition-colors ${
+                    showLabels ? "px-3.5 py-1.5" : "p-3"
+                  } ${
                     isActive
                       ? user
                         ? "bg-amber/20 text-amber"
@@ -325,7 +344,12 @@ function MobileDock({ user, loading, expanded, setExpanded }: DockProps) {
                       : "text-sand-300 active:text-sand-100"
                   }`}
                 >
-                  <item.icon className="h-5 w-5" />
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
+                  {showLabels && (
+                    <span className="text-[11px] font-medium leading-none">
+                      {item.label}
+                    </span>
+                  )}
                 </div>
               </Link>
             );
@@ -337,18 +361,19 @@ function MobileDock({ user, loading, expanded, setExpanded }: DockProps) {
               <button
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="flex items-center justify-center rounded-full p-3 text-sand-400 active:text-red-400 transition-colors"
+                aria-label="Log out"
+                className="flex min-h-12 min-w-12 items-center justify-center rounded-full p-3 text-sand-300 active:text-red-400 transition-colors"
               >
-                <LogOut className="h-5 w-5" />
+                <LogOut className="h-5 w-5" aria-hidden="true" />
               </button>
             </>
           )}
         </div>
 
         {!loading && !user && (
-          <Link href="/login">
+          <Link href="/login" aria-label="Log in">
             <div className="glass-dock-login flex h-[48px] w-[48px] items-center justify-center rounded-full text-sand-100">
-              <LogIn className="h-5 w-5" />
+              <LogIn className="h-5 w-5" aria-hidden="true" />
             </div>
           </Link>
         )}

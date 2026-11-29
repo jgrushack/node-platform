@@ -31,6 +31,7 @@ import {
   prepareVideoUpload,
   linkApplicationVideo,
 } from "@/lib/actions/applications";
+import { SEASON_TITLE } from "@/lib/season";
 
 type VideoUploadStatus =
   | "idle"
@@ -655,7 +656,7 @@ function WelcomeStep() {
     <div className="flex flex-col items-center text-center">
       <Sparkles className="mb-4 h-12 w-12 text-pink-400" />
       <h2 className="text-3xl font-bold text-gradient-warm">
-        Apply to <span className="font-brand">NODE</span>
+        Apply to <span className="font-brand">{SEASON_TITLE}</span>
       </h2>
       <p className="mt-4 max-w-md text-sand-300 leading-relaxed">
         We want to get to know you. This quick application helps us understand

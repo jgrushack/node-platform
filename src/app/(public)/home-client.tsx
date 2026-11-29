@@ -3,10 +3,30 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { MapPin } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { SEASON, SEASON_TITLE } from "@/lib/season";
 
-// Burning Man 2027: Aug 29 – Sep 6. The Man burns Saturday Sep 4 around 9pm PT.
-const BURN_START = new Date("2027-09-04T21:00:00-07:00").getTime();
+const BURN_START = new Date(SEASON.manBurnsAt).getTime();
+
+// What a visitor can actually do right now, by application status.
+const HERO_NEXT_STEP = {
+  open: {
+    note: `Applications for ${SEASON_TITLE} are open.`,
+    href: "/apply",
+    label: "Apply to camp with us",
+  },
+  referral: {
+    note: `${SEASON_TITLE} is forming now. New campers join by referral from a NODE member.`,
+    href: "/vibes",
+    label: "See how we camp",
+  },
+  closed: {
+    note: `Applications for ${SEASON_TITLE} open later. Until then, get to know us.`,
+    href: "/vibes",
+    label: "See how we camp",
+  },
+}[SEASON.applications];
 
 function timeUntil(target: number) {
   const diff = Math.max(0, target - Date.now());
@@ -195,7 +215,7 @@ export default function HomeClient() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.2 }}
         >
-          <span className="font-brand">NODE 2027</span>
+          <span className="font-brand">{SEASON_TITLE}</span>
         </motion.h1>
 
         {/* Subtitle */}
@@ -216,12 +236,16 @@ export default function HomeClient() {
           transition={{ duration: 0.8, delay: 0.5 }}
           className="mt-6"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-4 py-2 backdrop-blur-sm">
-            <MapPin className="h-4 w-4 shrink-0 text-pink-400" aria-hidden="true" />
-            <span className="text-sm font-semibold text-sand-100 sm:text-base">
-              2027 info coming soon
-            </span>
-          </div>
+          <p className="mx-auto max-w-sm text-balance text-sm text-sand-200 sm:text-base">
+            {HERO_NEXT_STEP.note}
+          </p>
+          <Link
+            href={HERO_NEXT_STEP.href}
+            className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-pink-600 px-6 text-base font-semibold text-white transition-colors hover:bg-pink-700"
+          >
+            {HERO_NEXT_STEP.label}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </motion.div>
 
         {/* Countdown to the Man burning, 2027 */}
@@ -271,16 +295,16 @@ export default function HomeClient() {
                 <div className="relative aspect-square w-full max-w-[200px] overflow-hidden rounded-2xl ring-1 ring-white/10">
                   <Image
                     src={card.image}
-                    alt={card.title}
+                    alt=""
                     fill
                     className="object-cover"
                     sizes="200px"
                   />
                 </div>
               </div>
-              <h3 className="mb-3 text-2xl font-bold text-sand-100">
+              <h2 className="mb-3 text-2xl font-bold text-sand-100">
                 {card.title}
-              </h3>
+              </h2>
               <p className="text-sand-300">{card.desc}</p>
             </motion.div>
           ))}
@@ -320,16 +344,16 @@ function BurnCountdown() {
             key={it.label}
             className="min-w-[68px] rounded-xl border border-pink-500/30 bg-pink-500/10 px-3 py-2 text-center backdrop-blur-sm sm:min-w-[80px] sm:px-4 sm:py-3"
           >
-            <div className="font-brand text-3xl font-semibold text-gradient-warm tabular-nums sm:text-4xl">
+            <div className="font-sans text-3xl font-bold text-amber tabular-nums sm:text-4xl">
               {mounted ? String(it.value).padStart(2, "0") : "00"}
             </div>
-            <div className="mt-1 text-[10px] uppercase tracking-wider text-sand-400 sm:text-xs">
+            <div className="mt-1 text-[11px] uppercase tracking-wider text-sand-300 sm:text-xs">
               {it.label}
             </div>
           </div>
         ))}
       </div>
-      <p className="text-xs text-sand-500">Aug 30 – Sep 7 · Black Rock City</p>
+      <p className="text-xs text-sand-400">{SEASON.dateLabel} · Black Rock City</p>
     </div>
   );
 }
