@@ -417,7 +417,7 @@ export default function SurveyClient() {
             </div>
             <ProgressPulse responded={info.responded} confirmed={info.confirmed} />
             <div className="flex flex-wrap gap-2">
-              <Button asChild className="rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink">
+              <Button asChild className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink">
                 <Link href="/dashboard/survey/results">
                   <BarChart3 className="mr-2 h-4 w-4" />
                   See what the camp said
@@ -643,7 +643,7 @@ export default function SurveyClient() {
         <Button
           onClick={last ? handleSubmit : next}
           disabled={submitting}
-          className="rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+          className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
         >
           {submitting ? (
             <>

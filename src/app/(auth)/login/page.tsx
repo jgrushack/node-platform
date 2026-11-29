@@ -149,7 +149,7 @@ export default function LoginPage() {
       <Button
         type="submit"
         disabled={loading}
-        className="w-full rounded-full bg-pink-500 font-semibold text-white hover:bg-pink-600 glow-pink"
+        className="w-full rounded-full bg-pink-600 font-semibold text-white hover:bg-pink-700 glow-pink"
       >
         {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         {loading

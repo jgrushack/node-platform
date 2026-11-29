@@ -1,302 +1,41 @@
-"use client";
+import { createClient } from "@/lib/supabase/server";
+import { DashboardShell } from "./dashboard-shell";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import {
-  LayoutDashboard,
-  User,
-  LogOut,
-  FileText,
-  CalendarDays,
-  Menu,
-  UsersRound,
-  Eye,
-  ArrowLeft,
-  BarChart3,
-  Shield,
-  Mail,
-  Wallet,
-  BookOpen,
-  ClipboardList,
-  Gift,
-} from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { createClient } from "@/lib/supabase/client";
-
-type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
-
-export default function DashboardLayout({
+// Resolve who is signed in on the server so the sidebar renders with the
+// right items on first paint instead of growing after a client fetch.
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [userInitials, setUserInitials] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [viewAsRole, setViewAsRole] = useState<string | null>(null);
-  const [realRole, setRealRole] = useState<string | null>(null);
-  const [sidebarItems, setSidebarItems] = useState<NavItem[]>([
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-    { href: "/dashboard/members", label: "Members", icon: UsersRound },
-    { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/dashboard/nodes-getting", label: "Nodes Getting", icon: Gift },
-    { href: "/dashboard/wiki", label: "Wiki", icon: BookOpen },
-    { href: "/dashboard/profile", label: "Profile", icon: User },
-  ]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  useEffect(() => {
-    const stored = localStorage.getItem("viewAsRole");
-    if (stored) setTimeout(() => setViewAsRole(stored), 0);
+  let role = "member";
+  let initials = "";
 
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      const name = user.user_metadata?.full_name || user.email || "";
-      const parts = name.split(/[\s@]/);
-      setUserInitials(
-        parts.length >= 2
-          ? (parts[0][0] + parts[1][0]).toUpperCase()
-          : name.substring(0, 2).toUpperCase()
-      );
-      supabase
-        .from("profiles")
-        .select("role, is_committee_member")
-        .eq("id", user.id)
-        .single()
-        .then(({ data }) => {
-          const role = data?.role || "member";
-          const isCommitteeMember = data?.is_committee_member || false;
-          setRealRole(role);
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role, first_name, last_name")
+      .eq("id", user.id)
+      .single();
 
-          const effectiveRole =
-            stored && role === "super_admin" ? stored : role;
-
-          const items: NavItem[] = [
-            { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-          ];
-
-          // Everyone sees Applications — non-committee members get the join prompt
-          items.push({ href: "/dashboard/applications", label: "Applications", icon: FileText });
-
-          items.push(
-            { href: "/dashboard/members", label: "Members", icon: UsersRound },
-            { href: "/dashboard/messages", label: "Messages", icon: Mail },
-            { href: "/dashboard/payments", label: "Payments", icon: Wallet },
-            // Jobs and Lock Screen are burn-week tools — hidden post-burn (pages still work by URL).
-            { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
-            { href: "/dashboard/nodes-getting", label: "Nodes Getting", icon: Gift },
-                    { href: "/dashboard/wiki", label: "Wiki", icon: BookOpen },
-            { href: "/dashboard/survey", label: "2026 Survey", icon: ClipboardList },
-          );
-
-          // Reports (roster / arrivals / rides) is camp-wide; payments inside it
-          // are still admin-gated server-side.
-          items.push({ href: "/dashboard/reports", label: "Reports", icon: BarChart3 });
-
-          // Rentals (equipment inventory) hidden post-burn — still at /dashboard/rentals for admins.
-
-          // Super admin sees Users
-          if (effectiveRole === "super_admin") {
-            items.push({ href: "/dashboard/users", label: "Users", icon: Shield });
-          }
-
-          items.push({ href: "/dashboard/profile", label: "Profile", icon: User });
-
-          setSidebarItems(items);
-        });
-
-    });
-  }, []);
-
-  // Re-fetch unread message count when navigating between pages
-  useEffect(() => {
-    let ignore = false;
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user || ignore) return;
-      supabase
-        .from("message_recipients")
-        .select("id", { count: "exact", head: true })
-        .eq("profile_id", user.id)
-        .is("read_at", null)
-        .then(({ count }) => {
-          if (!ignore) setUnreadCount(count || 0);
-        });
-    });
-    // Guard against out-of-order responses on fast navigation.
-    return () => { ignore = true; };
-  }, [pathname]);
-
-  async function handleLogout() {
-    setLoggingOut(true);
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
+    role = profile?.role || "member";
+    const first = profile?.first_name?.trim();
+    const last = profile?.last_name?.trim();
+    initials =
+      first && last
+        ? `${first[0]}${last[0]}`
+        : (first || user.email || "").slice(0, 2);
+    initials = initials.toUpperCase();
   }
 
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const navLinks = (onNavigate?: () => void) =>
-    sidebarItems.map((item) => {
-      const isActive = pathname === item.href;
-      return (
-        <Link
-          key={item.href}
-          href={item.href}
-          onClick={onNavigate}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive
-              ? "bg-pink-500/15 text-pink-400"
-              : "text-sand-300 hover:bg-pink-500/5 hover:text-sand-100"
-            }`}
-        >
-          <item.icon className="h-4 w-4" />
-          {item.label}
-        </Link>
-      );
-    });
-
   return (
-    <div className="flex min-h-screen">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-pink-500/10 glass-sidebar md:flex">
-        <div className="flex h-16 items-center gap-3 border-b border-pink-500/10 px-6">
-          <Image
-            src="/node-mark.svg"
-            alt="NODE"
-            width={28}
-            height={28}
-          />
-          <span className="text-lg font-bold font-brand text-sand-100">NODE</span>
-        </div>
-        <ScrollArea className="flex-1 px-3 py-4">
-          <nav className="space-y-1">{navLinks()}</nav>
-        </ScrollArea>
-      </aside>
-
-      {/* Main area — min-w-0 lets wide children (tables, emails) scroll inside
-          their own cards instead of widening the whole page on mobile. */}
-      <div className="flex flex-1 flex-col min-w-0">
-        {/* Top header */}
-        <header className="flex h-16 items-center justify-between border-b border-pink-500/10 px-4 md:px-6">
-          {/* Mobile: hamburger + logo */}
-          <div className="flex items-center gap-3 md:hidden">
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetTrigger asChild>
-                <button
-                  className="flex h-10 w-10 items-center justify-center rounded-lg text-sand-300 hover:bg-pink-500/10 hover:text-sand-100"
-                  aria-label="Open navigation menu"
-                >
-                  <Menu className="h-5 w-5" />
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="glass w-64 border-r-pink-500/10 p-0">
-                <div className="flex h-16 items-center gap-3 border-b border-pink-500/10 px-6">
-                  <Image src="/node-mark.svg" alt="NODE" width={28} height={28} />
-                  <SheetTitle className="text-lg font-bold font-brand text-sand-100">NODE</SheetTitle>
-                </div>
-                <nav className="space-y-1 px-3 py-4">
-                  {navLinks(() => setMobileOpen(false))}
-                </nav>
-                <div className="absolute bottom-0 left-0 right-0 border-t border-pink-500/10 p-4">
-                  <button
-                    onClick={() => { setMobileOpen(false); handleLogout(); }}
-                    disabled={loggingOut}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand-300 hover:bg-pink-500/5 hover:text-sand-100"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    {loggingOut ? "Logging out..." : "Log out"}
-                  </button>
-                </div>
-              </SheetContent>
-            </Sheet>
-            <Image src="/node-mark.svg" alt="NODE" width={24} height={24} />
-          </div>
-          <div className="hidden md:block" />
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex h-10 w-10 items-center justify-center rounded-full">
-              <Avatar className="h-8 w-8 border border-pink-500/20">
-                <AvatarFallback className="bg-pink-500/20 text-xs text-pink-400">
-                  {userInitials || ".."}
-                </AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="glass">
-              <DropdownMenuItem className="text-sand-200">
-                <User className="mr-2 h-4 w-4" />
-                Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-sand-200"
-                onClick={handleLogout}
-                disabled={loggingOut}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                {loggingOut ? "Logging out..." : "Log out"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
-
-        {/* View-as banner */}
-        {viewAsRole && realRole === "super_admin" && (
-          <div className="flex items-center justify-between bg-amber/15 px-4 py-2 md:px-6">
-            <div className="flex items-center gap-2 text-sm text-amber">
-              <Eye className="h-4 w-4" />
-              <span>
-                Viewing as{" "}
-                <span className="font-semibold capitalize">
-                  {viewAsRole.replace("_", " ")}
-                </span>
-              </span>
-            </div>
-            <button
-              onClick={() => {
-                localStorage.removeItem("viewAsRole");
-                setViewAsRole(null);
-                window.location.reload();
-              }}
-              className="flex items-center gap-1.5 rounded-full bg-amber/20 px-3 py-1 text-xs font-medium text-amber hover:bg-amber/30 transition-colors"
-            >
-              <ArrowLeft className="h-3 w-3" />
-              Exit Preview
-            </button>
-          </div>
-        )}
-
-        {/* Unread messages banner */}
-        {unreadCount > 0 && pathname !== "/dashboard/messages" && (
-          <Link
-            href="/dashboard/messages"
-            className="flex items-center gap-2 bg-pink-500/10 px-4 py-2 md:px-6 text-sm text-pink-400 hover:bg-pink-500/15 transition-colors"
-          >
-            <Mail className="h-4 w-4" />
-            <span>
-              You have {unreadCount} unread message{unreadCount !== 1 ? "s" : ""}
-            </span>
-          </Link>
-        )}
-
-        {/* Page content. Radix wraps viewport children in an inline
-            `display:table; min-width:100%` div, which sizes to the content's
-            min-content width — so any nowrap/truncate text (e.g. hype card
-            "Your week" rows) pushes <main> wider than a phone screen and
-            body's overflow-x:clip chops the right edge. Force it to block. */}
-        <ScrollArea className="flex-1 min-w-0 [&_[data-slot=scroll-area-viewport]>div]:block!">
-          <main className="p-4 md:p-8">{children}</main>
-        </ScrollArea>
-      </div>
-    </div>
+    <DashboardShell role={role} initials={initials}>
+      {children}
+    </DashboardShell>
   );
 }

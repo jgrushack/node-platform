@@ -103,7 +103,7 @@ export function ApplicationSummary({
           <Button
             onClick={handleRequestJoin}
             disabled={isPending}
-            className="bg-pink-500 text-white hover:bg-pink-600"
+            className="bg-pink-600 text-white hover:bg-pink-700"
           >
             {isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

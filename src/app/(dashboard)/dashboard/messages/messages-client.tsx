@@ -680,7 +680,7 @@ export function MessagesClient({
             <Button variant="outline" className="border-pink-500/20 text-sand-300 hover:text-sand-100" onClick={handleEmailPreview} disabled={emailPreviewLoading || (!subject.trim() && !bodyHtml.trim())}>
               {emailPreviewLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MonitorSmartphone className="mr-2 h-4 w-4" />} Preview Email
             </Button>
-            <Button className="rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink" onClick={() => setConfirmOpen(true)} disabled={!subject.trim() || !bodyHtml.trim() || sending}>
+            <Button className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink" onClick={() => setConfirmOpen(true)} disabled={!subject.trim() || !bodyHtml.trim() || sending}>
               {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} {sending ? "Sending..." : "Send Now"}
             </Button>
           </div>
@@ -698,7 +698,7 @@ export function MessagesClient({
                   <p className="text-xs text-sand-500 mt-1 line-clamp-3">{bodyHtml.replace(/<[^>]+>/g, "").slice(0, 200)}</p>
                 </div>
                 <div className="flex gap-3">
-                  <Button className="flex-1 bg-pink-500 text-white hover:bg-pink-600" onClick={handleSend} disabled={sending}>{sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Send Now</Button>
+                  <Button className="flex-1 bg-pink-600 text-white hover:bg-pink-700" onClick={handleSend} disabled={sending}>{sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Send Now</Button>
                   <Button variant="ghost" onClick={() => setConfirmOpen(false)} className="text-sand-400 hover:text-sand-200">Cancel</Button>
                 </div>
               </div>

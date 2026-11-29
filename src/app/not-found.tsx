@@ -62,7 +62,7 @@ export default function NotFound() {
         className="mt-8"
       >
         <Link href="/">
-          <Button className="rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink">
+          <Button className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink">
             <Home className="mr-2 h-4 w-4" />
             Back to Home
           </Button>

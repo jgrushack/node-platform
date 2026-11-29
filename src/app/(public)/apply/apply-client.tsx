@@ -631,7 +631,7 @@ export default function ApplyClient() {
             <Button
               onClick={step === steps.length - 2 ? handleSubmit : next}
               disabled={isPending}
-              className="rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink justify-center"
+              className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink justify-center"
             >
               {isPending ? (
                 <>

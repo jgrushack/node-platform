@@ -303,7 +303,7 @@ export function ArrivalDatesModal({
                   Cancel
                 </Button>
                 <Button
-                  className="flex-1 bg-pink-500 text-white hover:bg-pink-600"
+                  className="flex-1 bg-pink-600 text-white hover:bg-pink-700"
                   disabled={!arrival}
                   onClick={() => {
                     setError(null);
@@ -327,7 +327,7 @@ export function ArrivalDatesModal({
                   Back
                 </Button>
                 <Button
-                  className="flex-1 bg-pink-500 text-white hover:bg-pink-600"
+                  className="flex-1 bg-pink-600 text-white hover:bg-pink-700"
                   onClick={() => {
                     setError(null);
                     setStep("departure");
@@ -350,7 +350,7 @@ export function ArrivalDatesModal({
                   Back
                 </Button>
                 <Button
-                  className="flex-1 bg-pink-500 text-white hover:bg-pink-600"
+                  className="flex-1 bg-pink-600 text-white hover:bg-pink-700"
                   disabled={saving}
                   onClick={handleSave}
                 >

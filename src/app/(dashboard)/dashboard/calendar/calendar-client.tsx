@@ -428,7 +428,7 @@ export function CalendarClient({
           </span>
           <a
             href="/api/google/calendar/connect"
-            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-pink-500 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pink-600"
+            className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full bg-pink-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-pink-700"
           >
             <CalendarPlus className="h-3.5 w-3.5" />
             Connect Google Calendar
@@ -507,7 +507,7 @@ export function CalendarClient({
           <div className="space-y-3">
             <a
               href={webcalUrl || undefined}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-pink-500 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-600"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-700"
             >
               <CalendarPlus className="h-4 w-4" />
               Add to my calendar
@@ -651,7 +651,7 @@ export function CalendarClient({
                   className={`
                     inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full text-xs sm:text-sm
                     ${isToday
-                      ? "bg-pink-500 text-white font-bold"
+                      ? "bg-pink-600 text-white font-bold"
                       : day.isCurrentMonth
                         ? "text-sand-200"
                         : "text-sand-600"

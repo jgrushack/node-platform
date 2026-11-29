@@ -180,7 +180,7 @@ export function DaySheetClient({
           </Button>
           <Button
             size="sm"
-            className="bg-pink-500 hover:bg-pink-600"
+            className="bg-pink-600 hover:bg-pink-700"
             onClick={() => window.print()}
           >
             <Printer className="mr-1.5 h-4 w-4" /> Print

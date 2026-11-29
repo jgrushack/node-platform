@@ -294,7 +294,7 @@ export function StorageSurveyModal({
           className={`w-full text-white ${
             isNothing
               ? "bg-emerald-500 hover:bg-emerald-600"
-              : "bg-pink-500 hover:bg-pink-600"
+              : "bg-pink-600 hover:bg-pink-700"
           }`}
           disabled={submitting}
           onClick={handleSubmit}

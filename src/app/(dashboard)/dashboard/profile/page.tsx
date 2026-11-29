@@ -630,7 +630,7 @@ export default function ProfilePage() {
           </div>
 
           <Button
-            className="rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+            className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
             onClick={handleSave}
             disabled={saving}
           >

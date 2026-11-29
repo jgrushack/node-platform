@@ -102,7 +102,8 @@
   --card-foreground: #F9EDD8;
   --popover: #1A0233;
   --popover-foreground: #F9EDD8;
-  --primary: #F90077;
+  /* One step darker than brand pink so white button text clears 4.5:1. */
+  --primary: #D10065;
   --primary-foreground: #FFFFFF;
   --secondary: rgba(255, 115, 165, 0.15);
   --secondary-foreground: #FF73A5;
@@ -139,6 +140,26 @@
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading), sans-serif;
+  }
+  ::selection {
+    background: rgba(249, 0, 119, 0.45);
+    color: #FDF8F0;
+  }
+  input, textarea {
+    caret-color: #FF73A5;
+  }
+  /* Ambient decoration stops for visitors who ask for less motion.
+     Spinners and progress keep moving: they carry status. */
+  @media (prefers-reduced-motion: reduce) {
+    [style*="blob-float"] {
+      animation: none !important;
+    }
+    .animate-pulse, .animate-bounce {
+      animation: none !important;
+    }
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 

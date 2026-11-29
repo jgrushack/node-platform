@@ -64,7 +64,7 @@ export default function VerifyPage() {
           </p>
           <Button
             onClick={() => router.push("/dashboard")}
-            className="mt-6 rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+            className="mt-6 rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
           >
             Go to Dashboard
           </Button>

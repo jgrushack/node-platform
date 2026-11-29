@@ -431,7 +431,7 @@ function MemberBoard({
                   </div>
                   <Button
                     size="sm"
-                    className="shrink-0 bg-pink-500 hover:bg-pink-600"
+                    className="shrink-0 bg-pink-600 hover:bg-pink-700"
                     disabled={busyId === s.id}
                     onClick={() => handleSignup(s)}
                   >
@@ -915,7 +915,7 @@ function TodayView({
                 </div>
                 <Button
                   size="sm"
-                  className="h-10 shrink-0 bg-pink-500 px-4 hover:bg-pink-600"
+                  className="h-10 shrink-0 bg-pink-600 px-4 hover:bg-pink-700"
                   disabled={busyId === s.id || !isConfirmedCamper}
                   onClick={() => handleSignup(s)}
                 >
@@ -1265,7 +1265,7 @@ function ShiftCard({
         ) : (
           <Button
             size="sm"
-            className="w-full bg-pink-500 hover:bg-pink-600"
+            className="w-full bg-pink-600 hover:bg-pink-700"
             disabled={busy || !canSignup}
             onClick={onSignup}
           >
@@ -1319,7 +1319,7 @@ function AdminSchedule({
         </p>
         <Button
           size="sm"
-          className="bg-pink-500 hover:bg-pink-600"
+          className="bg-pink-600 hover:bg-pink-700"
           disabled={activeDefs.length === 0}
           onClick={() => setOpen(true)}
         >
@@ -1513,7 +1513,7 @@ function ShiftDialog({
         </div>
         <DialogFooter>
           <Button
-            className="bg-pink-500 hover:bg-pink-600"
+            className="bg-pink-600 hover:bg-pink-700"
             disabled={saving || !definitionId || !shiftDate || !startTime}
             onClick={handleSave}
           >
@@ -1559,7 +1559,7 @@ function AdminCatalog({
         </p>
         <Button
           size="sm"
-          className="bg-pink-500 hover:bg-pink-600"
+          className="bg-pink-600 hover:bg-pink-700"
           onClick={() => setCreating(true)}
         >
           <Plus className="mr-1 h-4 w-4" /> Add job
@@ -1765,7 +1765,7 @@ function DefinitionDialog({
         </div>
         <DialogFooter>
           <Button
-            className="bg-pink-500 hover:bg-pink-600"
+            className="bg-pink-600 hover:bg-pink-700"
             disabled={saving || !title.trim()}
             onClick={handleSave}
           >
@@ -1941,7 +1941,7 @@ function AdminSettings({
         </div>
 
         <Button
-          className="bg-pink-500 hover:bg-pink-600"
+          className="bg-pink-600 hover:bg-pink-700"
           disabled={saving}
           onClick={handleSave}
         >

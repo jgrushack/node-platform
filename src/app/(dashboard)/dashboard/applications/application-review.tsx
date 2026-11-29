@@ -839,7 +839,7 @@ function ApplicationDetail({
                 onClick={handleAddComment}
                 disabled={isCommenting || !newComment.trim()}
                 size="sm"
-                className="w-full bg-pink-500 text-white hover:bg-pink-600"
+                className="w-full bg-pink-600 text-white hover:bg-pink-700"
               >
                 {isCommenting ? (
                   <Loader2 className="mr-2 h-3 w-3 animate-spin" />

@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { GradientMesh } from "@/components/background/gradient-mesh";
 import "./globals.css";
 import { SEASON_TITLE } from "@/lib/season";
+import { MotionProvider } from "@/components/motion-provider";
 
 const exo2 = Exo_2({
   variable: "--font-exo2",
@@ -80,6 +81,7 @@ export default function RootLayout({
       <body
         className={`${exo2.variable} ${neuropol.variable} ${sciFied.variable} antialiased overscroll-none`}
       >
+        <MotionProvider>
         <TooltipProvider>
           <GradientMesh />
           {children}
@@ -88,6 +90,7 @@ export default function RootLayout({
           </footer>
           <Toaster />
         </TooltipProvider>
+        </MotionProvider>
       </body>
     </html>
   );

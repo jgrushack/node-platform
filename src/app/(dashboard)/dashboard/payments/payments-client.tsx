@@ -1,5 +1,6 @@
 "use client";
 
+import { pressableProps } from "@/lib/a11y";
 import { useState, useEffect, Children, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
@@ -588,7 +589,7 @@ function DashboardView({
           ) : null}
           {canPay && (
             <Button
-              className="mt-4 w-full rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+              className="mt-4 w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
               onClick={makePayment}
             >
               <Wallet className="mr-2 h-4 w-4" />
@@ -974,7 +975,7 @@ function DuesFlow({
             <p className="text-sm text-sand-300">
               Choose your 2026 dues contribution.
             </p>
-            <div className="grid gap-3">
+            <div className="grid gap-3" role="radiogroup" aria-label="Dues contribution">
               {DUES_TIERS.map((tier) => {
                 const active = !customMode && selectedTier === tier.amount;
                 return (
@@ -982,13 +983,15 @@ function DuesFlow({
                     key={tier.amount}
                     className={`glass-card border-0 cursor-pointer transition-all ${
                       active
-                        ? "ring-2 ring-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.15)]"
+                        ? "ring-2 ring-pink-500"
                         : "hover:ring-1 hover:ring-pink-500/20"
                     }`}
-                    onClick={() => {
+                    role="radio"
+                    aria-checked={active}
+                    {...pressableProps(() => {
                       setCustomMode(false);
                       setSelectedTier(tier.amount);
-                    }}
+                    })}
                   >
                     <CardContent className="flex items-center justify-between py-4">
                       <div className="flex items-center gap-3">
@@ -1017,14 +1020,16 @@ function DuesFlow({
               <Card
                 className={`glass-card border-0 cursor-pointer transition-all ${
                   customMode
-                    ? "ring-2 ring-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.15)]"
+                    ? "ring-2 ring-pink-500"
                     : "hover:ring-1 hover:ring-pink-500/20"
                 }`}
-                onClick={() => {
+                role="radio"
+                aria-checked={customMode}
+                {...pressableProps(() => {
                   setCustomMode(true);
                   const n = parseInt(customAmount, 10) || 0;
                   setSelectedTier(n > 0 ? n : null);
-                }}
+                })}
               >
                 <CardContent className="py-4 space-y-3">
                   <div className="flex items-center gap-3">
@@ -1062,6 +1067,7 @@ function DuesFlow({
                           setSelectedTier(n > 0 ? n : null);
                         }}
                         placeholder="Amount"
+                        aria-label="Amount in dollars"
                         className="max-w-[140px]"
                       />
                     </div>
@@ -1071,7 +1077,7 @@ function DuesFlow({
             </div>
 
             <Button
-              className="w-full rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
               disabled={!selectedTier || selectedTier <= 0}
               onClick={() => setStep(2)}
             >
@@ -1109,15 +1115,17 @@ function DuesFlow({
                 </>
               )}
             </p>
-            <div className="grid gap-3">
+            <div className="grid gap-3" role="radiogroup" aria-label="How much to pay today">
               {/* Pay it all */}
               <Card
                 className={`glass-card border-0 cursor-pointer transition-all ${
                   payMode === "full"
-                    ? "ring-2 ring-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.15)]"
+                    ? "ring-2 ring-pink-500"
                     : "hover:ring-1 hover:ring-pink-500/20"
                 }`}
-                onClick={() => setPayMode("full")}
+                role="radio"
+                aria-checked={payMode === "full"}
+                {...pressableProps(() => setPayMode("full"))}
               >
                 <CardContent className="py-4">
                   <div className="flex items-center gap-3">
@@ -1144,10 +1152,12 @@ function DuesFlow({
               <Card
                 className={`glass-card border-0 cursor-pointer transition-all ${
                   payMode === "custom"
-                    ? "ring-2 ring-pink-500 shadow-[0_0_20px_rgba(236,72,153,0.15)]"
+                    ? "ring-2 ring-pink-500"
                     : "hover:ring-1 hover:ring-pink-500/20"
                 }`}
-                onClick={() => setPayMode("custom")}
+                role="radio"
+                aria-checked={payMode === "custom"}
+                {...pressableProps(() => setPayMode("custom"))}
               >
                 <CardContent className="py-4 space-y-3">
                   <div className="flex items-center gap-3">
@@ -1182,6 +1192,7 @@ function DuesFlow({
                           setPayAmount(n > 0 ? String(n) : "");
                         }}
                         placeholder="Amount"
+                        aria-label="Amount in dollars"
                         className="max-w-[140px]"
                       />
                     </div>
@@ -1203,7 +1214,7 @@ function DuesFlow({
             </p>
 
             <Button
-              className="w-full rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
               disabled={payTodayDollars <= 0 || payOverCap}
               onClick={() => setStep(3)}
             >
@@ -1269,7 +1280,7 @@ function DuesFlow({
             </p>
 
             <Button
-              className="w-full rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
               disabled={processing}
               onClick={handlePaymentSubmit}
             >

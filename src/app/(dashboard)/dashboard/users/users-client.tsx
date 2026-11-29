@@ -845,7 +845,7 @@ export function UsersClient({
               )}
 
               <Button
-                className="w-full rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+                className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
                 onClick={handleSaveProfile}
                 disabled={savingProfile}
               >

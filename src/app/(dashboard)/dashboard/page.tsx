@@ -1,5 +1,6 @@
 "use client";
 
+import { pressableProps } from "@/lib/a11y";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -951,7 +952,7 @@ export default function DashboardPage() {
             <Button
               size="sm"
               asChild
-              className="bg-pink-500 text-white hover:bg-pink-600"
+              className="bg-pink-600 text-white hover:bg-pink-700"
             >
               <a
                 href="https://tickets.burningman.org"
@@ -1024,7 +1025,7 @@ export default function DashboardPage() {
               </div>
               <Button
                 onClick={() => router.push("/dashboard/payments")}
-                className="rounded-full bg-pink-500 text-white hover:bg-pink-600"
+                className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
               >
                 Pay now
               </Button>
@@ -1147,7 +1148,7 @@ export default function DashboardPage() {
                       <Button
                         size="sm"
                         onClick={handlePayStorage}
-                        className="rounded-full bg-pink-500 text-white hover:bg-pink-600"
+                        className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
                       >
                         Pay storage
                       </Button>
@@ -1183,7 +1184,9 @@ export default function DashboardPage() {
                   ? "cursor-pointer transition-all hover:ring-1 hover:ring-pink-500/30"
                   : ""
               }`}
-              onClick={"onClick" in stat && stat.onClick ? stat.onClick : undefined}
+              {...("onClick" in stat && stat.onClick
+                ? { role: "button", ...pressableProps(stat.onClick) }
+                : {})}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1">
                 <CardTitle className="text-sm font-medium text-sand-400">
@@ -1386,11 +1389,9 @@ export default function DashboardPage() {
                           ? "cursor-pointer hover:bg-white/5 -mx-2 px-2 py-1.5 rounded-lg transition-colors"
                           : ""
                       }`}
-                      onClick={
-                        !doc.comingSoon && doc.type === "view"
-                          ? () => setBudgetOpen(true)
-                          : undefined
-                      }
+                      {...(!doc.comingSoon && doc.type === "view"
+                        ? { role: "button", ...pressableProps(() => setBudgetOpen(true)) }
+                        : {})}
                     >
                       <span
                         className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${
@@ -1660,7 +1661,7 @@ export default function DashboardPage() {
           </div>
           <Button
             onClick={() => { setShowPwaPrompt(false); localStorage.setItem("pwa-prompt-dismissed", "1"); }}
-            className="w-full rounded-full bg-pink-500 text-white hover:bg-pink-600"
+            className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
           >
             Got it
           </Button>
@@ -1714,7 +1715,7 @@ export default function DashboardPage() {
               <Button
                 onClick={handleSetPassword}
                 disabled={savingPassword}
-                className="flex-1 rounded-full bg-pink-500 text-white hover:bg-pink-600 glow-pink"
+                className="flex-1 rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
               >
                 {savingPassword && (
                   <Spinner className="mr-2 h-4 w-4 animate-spin" />
