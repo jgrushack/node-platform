@@ -1,0 +1,16 @@
+{
+  "appId": "family.node.app",
+  "appName": "NODE",
+  "webDir": "www",
+  "backgroundColor": "#0F0120",
+  "server": {
+    "url": "https://www.node.family/dashboard",
+    "errorPath": "offline.html",
+    "allowNavigation": ["www.node.family", "node.family", "checkout.stripe.com"]
+  },
+  "ios": {
+    "backgroundColor": "#0F0120",
+    "contentInset": "always",
+    "allowsLinkPreview": false
+  }
+}

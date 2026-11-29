@@ -1,0 +1,16 @@
+{
+  "name": "node-ios",
+  "version": "1.0.0",
+  "description": "iOS shell for node.family (Capacitor)",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "type": "commonjs",
+  "private": true,
+  "dependencies": {
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  }
+}
