@@ -658,27 +658,27 @@ function WelcomeStep() {
       <h2 className="text-3xl font-bold text-gradient-warm">
         Apply to <span className="font-brand">{SEASON_TITLE}</span>
       </h2>
-      <p className="mt-4 max-w-md text-sand-300 leading-relaxed">
+      <p className="mt-4 max-w-md text-pretty text-sand-300 leading-relaxed">
         We want to get to know you. This quick application helps us understand
         what you&apos;d bring to camp, whether you&apos;re a dusty veteran or
         this is your first burn. We&apos;re not looking for a resume. We&apos;re
         looking for people who show up, contribute, and give a shit.
       </p>
 
-      <div className="mt-8 max-w-md rounded-xl border border-sand-400/10 bg-sand-400/5 p-5 text-left">
+      <div className="mt-8 max-w-md border-t border-sand-400/15 pt-6 text-left">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-sand-200">
           What to expect at <span className="font-brand">NODE</span>
         </h3>
-        <p className="mt-2 text-sm leading-relaxed text-sand-300">
+        <p className="mt-2 text-pretty text-sm leading-relaxed text-sand-300">
           NODE is a participation camp. We build together, clean together, and
           look out for each other. Everyone works a few fun shifts, everyone
           contributes. There are <em>no spectators</em>.
         </p>
-        <p className="mt-3 text-sm leading-relaxed text-sand-300">
+        <p className="mt-3 text-pretty text-sm leading-relaxed text-sand-300">
           We provide a third space for Node and all burners; morning coffee &amp; yoga,
           a daytime party, the annual Hip Hop BBQ, and art car takeovers.
         </p>
-        <ul className="mt-3 space-y-1.5 text-sm text-sand-400">
+        <ul className="mt-3 space-y-1.5 text-pretty text-sm text-sand-300">
           <li className="flex items-start gap-2">
             <span className="mt-0.5 text-pink-400">•</span>
             <span>Camp dues cover shared infrastructure, water, two meals a day, and most services. Please pay on time. Sponsorship and reduced dues are available through the Node Foundation.</span>

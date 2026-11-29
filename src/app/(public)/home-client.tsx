@@ -305,7 +305,7 @@ export default function HomeClient() {
               <h2 className="mb-3 text-2xl font-bold text-sand-100">
                 {card.title}
               </h2>
-              <p className="text-sand-300">{card.desc}</p>
+              <p className="text-pretty text-sand-300">{card.desc}</p>
             </motion.div>
           ))}
         </div>
