@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useTransition, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -16,7 +26,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import {
-  Eye,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
+  Search,
+  VideoOff,
   CheckCircle,
   XCircle,
   Clock,
@@ -58,6 +72,22 @@ const voteStyles: Record<VoteValue, { bg: string; text: string }> = {
   waitlist: { bg: "bg-blue-400/20", text: "text-blue-300" },
 };
 
+const statusLabels: Record<ApplicationWithVotes["status"], string> = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  waitlist: "Waitlisted",
+};
+
+const voteLabels: Record<VoteValue, string> = {
+  yes: "Yes",
+  no: "No",
+  waitlist: "Waitlist",
+};
+
+// Mirrors AUTO_APPROVE_THRESHOLD in src/lib/actions/applications.ts.
+const YES_VOTES_TO_APPROVE = 4;
+
 const statusFilters = [
   "all",
   "pending",
@@ -74,22 +104,52 @@ export function ApplicationReview({
   userRole: string;
 }) {
   const router = useRouter();
-  const [selected, setSelected] = useState<ApplicationWithVotes | null>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [filter, setFilter] = useState<string>("all");
+  const [query, setQuery] = useState("");
 
-  const filtered =
-    filter === "all"
-      ? applications
-      : applications.filter((a) => a.status === filter);
+  // The open application lives in the URL (?app=<id>) so it can be shared
+  // in the committee chat and survives a refresh.
+  const selectedId = searchParams.get("app");
+  const selected = selectedId
+    ? applications.find((a) => a.id === selectedId) ?? null
+    : null;
+
+  const needle = query.trim().toLowerCase();
+  const filtered = applications.filter((a) => {
+    if (filter !== "all" && a.status !== filter) return false;
+    if (!needle) return true;
+    return [a.first_name, a.last_name, a.playa_name, a.email, a.referred_by]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(needle);
+  });
+
+  const hrefFor = (id: string) => `${pathname}?app=${id}`;
 
   if (selected) {
+    // Step through whatever list the reviewer was looking at; fall back to
+    // everything if the open application isn't in the current filter.
+    const queue = filtered.some((a) => a.id === selected.id)
+      ? filtered
+      : applications;
+    const index = queue.findIndex((a) => a.id === selected.id);
+    const prevApp = index > 0 ? queue[index - 1] : null;
+    const nextApp = index < queue.length - 1 ? queue[index + 1] : null;
+
     return (
       <ApplicationDetail
+        key={selected.id}
         application={selected}
         userRole={userRole}
-        onBack={() => setSelected(null)}
+        position={`${index + 1} of ${queue.length}`}
+        prevHref={prevApp ? hrefFor(prevApp.id) : null}
+        nextHref={nextApp ? hrefFor(nextApp.id) : null}
+        onBack={() => router.push(pathname)}
         onStatusChange={() => {
-          setSelected(null);
+          router.push(pathname);
           router.refresh();
         }}
       />
@@ -98,28 +158,53 @@ export function ApplicationReview({
 
   return (
     <div className="space-y-4">
-      {/* Filter tabs */}
-      <div className="flex flex-wrap gap-2">
-        {statusFilters.map((s) => {
-          const count =
-            s === "all"
-              ? applications.length
-              : applications.filter((a) => a.status === s).length;
-          return (
-            <button
-              key={s}
-              onClick={() => setFilter(s)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                filter === s
-                  ? "bg-pink-500/20 text-pink-400"
-                  : "text-sand-400 hover:text-sand-200 hover:bg-pink-500/5"
-              }`}
-            >
-              {s.charAt(0).toUpperCase() + s.slice(1)}
-              <span className="ml-1.5 text-sand-500">{count}</span>
-            </button>
-          );
-        })}
+      {selectedId && (
+        <p role="alert" className="rounded-lg border border-amber/30 bg-amber/10 px-4 py-3 text-sm text-amber">
+          That application link doesn&apos;t match anything here. It may have
+          been deleted.
+        </p>
+      )}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Filter tabs */}
+        <div className="flex flex-wrap gap-2">
+          {statusFilters.map((s) => {
+            const count =
+              s === "all"
+                ? applications.length
+                : applications.filter((a) => a.status === s).length;
+            return (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                aria-pressed={filter === s}
+                className={`min-h-9 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  filter === s
+                    ? "bg-pink-500/20 text-pink-300"
+                    : "text-sand-300 hover:text-sand-100 hover:bg-pink-500/5"
+                }`}
+              >
+                {s === "all" ? "All" : statusLabels[s]}
+                <span className="ml-1.5 tabular-nums text-sand-400">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative sm:w-64">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sand-400"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Name, email or referrer"
+            aria-label="Search applications"
+            className="pl-9"
+          />
+        </div>
       </div>
 
       {/* Table */}
@@ -137,17 +222,20 @@ export function ApplicationReview({
               <TableHead className="text-sand-400">Date</TableHead>
               <TableHead className="text-sand-400">Votes</TableHead>
               <TableHead className="text-sand-400">Status</TableHead>
-              <TableHead className="text-right text-sand-400">Review</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
-                  className="py-12 text-center text-sand-400"
+                  colSpan={6}
+                  className="py-12 text-center text-sand-300"
                 >
-                  No applications found.
+                  {applications.length === 0
+                    ? "No applications yet. They'll show up here as people apply."
+                    : needle
+                      ? `Nothing matches "${query.trim()}". Try a different name or clear the search.`
+                      : `No ${statusLabels[filter as ApplicationWithVotes["status"]].toLowerCase()} applications right now.`}
                 </TableCell>
               </TableRow>
             ) : (
@@ -155,23 +243,37 @@ export function ApplicationReview({
                 <TableRow
                   key={app.id}
                   className="border-pink-500/10 hover:bg-pink-500/5 cursor-pointer"
-                  onClick={() => setSelected(app)}
+                  onClick={() => router.push(hrefFor(app.id))}
                 >
                   <TableCell className="font-medium text-sand-100">
-                    {app.first_name} {app.last_name}
+                    {/* The link is the keyboard and screen-reader path; the
+                        row click is a mouse convenience on top of it. */}
+                    <Link
+                      href={hrefFor(app.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-400"
+                    >
+                      {app.first_name} {app.last_name}
+                    </Link>
                     {app.playa_name && (
-                      <span className="ml-1 text-pink-400/60 text-xs">
+                      <span className="ml-1 text-pink-300 text-xs">
                         &quot;{app.playa_name}&quot;
+                      </span>
+                    )}
+                    {!app.video_url && (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber/15 px-2 py-0.5 text-xs font-medium text-amber">
+                        <VideoOff className="h-3 w-3" aria-hidden="true" />
+                        No video
                       </span>
                     )}
                   </TableCell>
                   <TableCell className="text-sand-300 hidden sm:table-cell">
                     {app.email}
                   </TableCell>
-                  <TableCell className="text-sand-400 hidden md:table-cell">
+                  <TableCell className="text-sand-300 hidden md:table-cell">
                     {app.referred_by || "—"}
                   </TableCell>
-                  <TableCell className="text-sand-400">
+                  <TableCell className="text-sand-300 tabular-nums">
                     {new Date(app.created_at).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
@@ -179,17 +281,8 @@ export function ApplicationReview({
                   </TableCell>
                   <TableCell>
                     <Badge className={statusStyles[app.status]}>
-                      {app.status}
+                      {statusLabels[app.status]}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-sand-300 hover:text-sand-100"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
                   </TableCell>
                 </TableRow>
               ))
@@ -201,37 +294,63 @@ export function ApplicationReview({
   );
 }
 
+// One tally for the list and the detail view: icon plus number, with the
+// meaning spelled out for screen readers and on hover.
 function VoteTally({
   summary,
+  showTotal = false,
 }: {
   summary: ApplicationWithVotes["vote_summary"];
+  showTotal?: boolean;
 }) {
+  const total = summary.yes + summary.no + summary.waitlist;
+  const parts = [
+    { key: "yes", count: summary.yes, Icon: ThumbsUp, color: "text-green-400" },
+    { key: "no", count: summary.no, Icon: ThumbsDown, color: "text-red-400" },
+    { key: "waitlist", count: summary.waitlist, Icon: Hourglass, color: "text-blue-300" },
+  ] as const;
   return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-green-500/20 text-green-400 font-medium">
-        {summary.yes}
-      </span>
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-500/20 text-red-400 font-medium">
-        {summary.no}
-      </span>
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-purple-500/20 text-purple-400 font-medium">
-        {summary.waitlist}
-      </span>
+    <div className="flex items-center gap-3 text-xs tabular-nums">
+      {parts.map(({ key, count, Icon, color }) => (
+        <span
+          key={key}
+          title={`${count} ${key}`}
+          className={`inline-flex items-center gap-1 font-medium ${count === 0 ? "text-sand-500" : color}`}
+        >
+          <Icon className="h-3 w-3" aria-hidden="true" />
+          {count}
+          <span className="sr-only"> {key}</span>
+        </span>
+      ))}
+      {showTotal && <span className="ml-auto text-sand-400">{total} total</span>}
     </div>
   );
 }
 
+type PendingAction =
+  | { kind: "status"; status: "approved" | "rejected" | "waitlist" }
+  | { kind: "final-yes" }
+  | { kind: "delete" };
+
 function ApplicationDetail({
   application,
   userRole,
+  position,
+  prevHref,
+  nextHref,
   onBack,
   onStatusChange,
 }: {
   application: ApplicationWithVotes;
   userRole: string;
+  position: string;
+  prevHref: string | null;
+  nextHref: string | null;
   onBack: () => void;
   onStatusChange: () => void;
 }) {
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const fullName = `${application.first_name} ${application.last_name}`;
   const [comments, setComments] = useState<ApplicationComment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -266,6 +385,39 @@ function ApplicationDetail({
     return () => clearInterval(interval);
   }, [application.id, application.video_url, refreshVideoUrl]);
 
+  // Yes votes from everyone else. If this reviewer hasn't voted yes yet,
+  // their yes may be the one that approves.
+  const otherYesVotes =
+    application.vote_summary.yes -
+    (application.current_user_vote === "yes" ? 1 : 0);
+  const yesVotes = otherYesVotes + (currentVote === "yes" ? 1 : 0);
+  const yesWouldApprove =
+    currentVote !== "yes" && otherYesVotes + 1 >= YES_VOTES_TO_APPROVE;
+
+  function requestVote(vote: VoteValue) {
+    if (vote === "yes" && yesWouldApprove) {
+      setPendingAction({ kind: "final-yes" });
+      return;
+    }
+    handleVote(vote);
+  }
+
+  function copyLink() {
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => toast.success("Link copied. Paste it in the committee chat."))
+      .catch(() => toast.error("Couldn't copy. Copy the address from your browser instead."));
+  }
+
+  function confirmPendingAction() {
+    const action = pendingAction;
+    setPendingAction(null);
+    if (!action) return;
+    if (action.kind === "final-yes") handleVote("yes");
+    if (action.kind === "status") handleAdminOverride(action.status);
+    if (action.kind === "delete") handleDelete();
+  }
+
   function handleVote(vote: VoteValue) {
     startVotingTransition(async () => {
       const result = await castVote(application.id, vote);
@@ -276,11 +428,11 @@ function ApplicationDetail({
       setCurrentVote(vote);
       if (result.autoApproved) {
         toast.success(
-          "4 yes votes reached — application auto-approved! Account created and welcome email sent."
+          `${fullName} is approved. Their account is created and the welcome email is on its way.`
         );
         onStatusChange();
       } else {
-        toast.success(`Vote recorded: ${vote}`);
+        toast.success(`Your vote: ${voteLabels[vote]}`);
       }
     });
   }
@@ -294,17 +446,16 @@ function ApplicationDetail({
       }
       toast.success(
         status === "approved"
-          ? "Application approved. Account created and welcome email sent."
-          : `Application ${status}.`
+          ? `${fullName} is approved. Their account is created and the welcome email is on its way.`
+          : status === "waitlist"
+            ? `${fullName} moved to the waitlist.`
+            : `${fullName} marked rejected.`
       );
       onStatusChange();
     });
   }
 
   function handleDelete() {
-    if (!confirm(`Delete application from ${application.first_name} ${application.last_name} (${application.email})? This cannot be undone.`)) {
-      return;
-    }
     startDeleteTransition(async () => {
       const result = await deleteApplication(application.id);
       if ("error" in result) {
@@ -337,15 +488,24 @@ function ApplicationDetail({
     <div className="space-y-6">
       {/* Back button + header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="self-start text-sand-300 hover:text-sand-100"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
-        </Button>
+        <div className="flex items-center gap-1 self-start">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            className="text-sand-300 hover:text-sand-100"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            All applications
+          </Button>
+          <StepLink href={prevHref} label="Previous application">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </StepLink>
+          <span className="text-xs tabular-nums text-sand-400">{position}</span>
+          <StepLink href={nextHref} label="Next application">
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </StepLink>
+        </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-xl font-bold text-sand-100 sm:text-2xl">
             {application.first_name} {application.last_name}
@@ -361,11 +521,20 @@ function ApplicationDetail({
             {new Date(application.created_at).toLocaleDateString()}
           </p>
         </div>
-        <Badge
-          className={`${statusStyles[application.status]} text-sm self-start sm:self-auto`}
-        >
-          {application.status}
-        </Badge>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={copyLink}
+            className="text-sand-300 hover:text-sand-100"
+          >
+            <Link2 className="mr-2 h-4 w-4" />
+            Copy link
+          </Button>
+          <Badge className={`${statusStyles[application.status]} text-sm`}>
+            {statusLabels[application.status]}
+          </Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -423,15 +592,29 @@ function ApplicationDetail({
             </div>
           )}
 
+          {!application.video_url && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber/30 bg-amber/10 p-4 text-sm text-amber">
+              <VideoOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                No video on file. The upload may have failed or been
+                abandoned; consider emailing {application.first_name} before
+                voting.
+              </p>
+            </div>
+          )}
+
           {/* Voting panel */}
           {application.status === "pending" && (
             <div className="glass-card rounded-2xl p-4 sm:p-6">
-              <h3 className="text-sm font-medium text-sand-300 mb-3">
-                Your Vote
-              </h3>
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-medium text-sand-300">Your Vote</h3>
+                <p className="text-sm font-medium tabular-nums text-sand-200">
+                  {Math.min(yesVotes, YES_VOTES_TO_APPROVE)} of {YES_VOTES_TO_APPROVE} yes votes to approve
+                </p>
+              </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
                 <Button
-                  onClick={() => handleVote("yes")}
+                  onClick={() => requestVote("yes")}
                   disabled={isVoting}
                   className={`flex-1 ${
                     currentVote === "yes"
@@ -448,7 +631,7 @@ function ApplicationDetail({
                   {currentVote === "yes" && " (your vote)"}
                 </Button>
                 <Button
-                  onClick={() => handleVote("waitlist")}
+                  onClick={() => requestVote("waitlist")}
                   disabled={isVoting}
                   className={`flex-1 ${
                     currentVote === "waitlist"
@@ -461,7 +644,7 @@ function ApplicationDetail({
                   {currentVote === "waitlist" && " (your vote)"}
                 </Button>
                 <Button
-                  onClick={() => handleVote("no")}
+                  onClick={() => requestVote("no")}
                   disabled={isVoting}
                   className={`flex-1 ${
                     currentVote === "no"
@@ -474,9 +657,10 @@ function ApplicationDetail({
                   {currentVote === "no" && " (your vote)"}
                 </Button>
               </div>
-              <p className="text-xs text-sand-500 mt-2">
-                4 yes votes will auto-approve this application and send a welcome
-                email.
+              <p className="text-xs text-sand-400 mt-2">
+                {yesWouldApprove
+                  ? `Your yes would be the deciding vote: it approves ${application.first_name}, creates their account and emails them. We'll ask you to confirm.`
+                  : `The ${ordinal(YES_VOTES_TO_APPROVE)} yes approves the application, creates the account and sends the welcome email.`}
               </p>
             </div>
           )}
@@ -491,12 +675,12 @@ function ApplicationDetail({
                 </h3>
               </div>
               <p className="text-xs text-sand-400 mb-3">
-                Override the voting process. Approve creates an account and sends
-                a welcome email immediately.
+                Skip the vote and set the outcome directly. Approve creates an
+                account and emails the applicant; you&apos;ll confirm first.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
                 <Button
-                  onClick={() => handleAdminOverride("approved")}
+                  onClick={() => setPendingAction({ kind: "status", status: "approved" })}
                   disabled={isOverriding || application.status === "approved"}
                   className="flex-1 bg-green-600 text-white hover:bg-green-700"
                 >
@@ -508,7 +692,7 @@ function ApplicationDetail({
                   Approve
                 </Button>
                 <Button
-                  onClick={() => handleAdminOverride("waitlist")}
+                  onClick={() => setPendingAction({ kind: "status", status: "waitlist" })}
                   disabled={isOverriding || application.status === "waitlist"}
                   variant="outline"
                   className="flex-1 border-blue-400/30 text-blue-300 hover:bg-blue-400/10"
@@ -517,7 +701,7 @@ function ApplicationDetail({
                   Waitlist
                 </Button>
                 <Button
-                  onClick={() => handleAdminOverride("rejected")}
+                  onClick={() => setPendingAction({ kind: "status", status: "rejected" })}
                   disabled={isOverriding || application.status === "rejected"}
                   variant="outline"
                   className="flex-1 border-red-500/30 text-red-400 hover:bg-red-500/10"
@@ -526,21 +710,27 @@ function ApplicationDetail({
                   Reject
                 </Button>
               </div>
-              <div className="mt-3 pt-3 border-t border-sand-400/10">
-                <Button
-                  onClick={handleDelete}
-                  disabled={isDeleting}
-                  variant="outline"
-                  className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10"
-                >
-                  {isDeleting ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="mr-2 h-4 w-4" />
-                  )}
-                  Delete Application
-                </Button>
-              </div>
+            </div>
+          )}
+
+          {/* Deleting is a different kind of act from deciding, so it sits
+              apart from the outcome buttons. */}
+          {isAdmin && (
+            <div className="flex justify-end">
+              <Button
+                onClick={() => setPendingAction({ kind: "delete" })}
+                disabled={isDeleting}
+                variant="ghost"
+                size="sm"
+                className="text-red-300 hover:bg-red-500/10 hover:text-red-200"
+              >
+                {isDeleting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="mr-2 h-4 w-4" />
+                )}
+                Delete this application
+              </Button>
             </div>
           )}
         </div>
@@ -578,7 +768,7 @@ function ApplicationDetail({
                     <Badge
                       className={`${voteStyles[v.vote].bg} ${voteStyles[v.vote].text} text-xs`}
                     >
-                      {v.vote}
+                      {voteLabels[v.vote]}
                     </Badge>
                   </div>
                 ))}
@@ -588,7 +778,7 @@ function ApplicationDetail({
             {/* Vote summary bar */}
             {application.votes.length > 0 && (
               <div className="mt-4 pt-3 border-t border-pink-500/10">
-                <VoteTallyDetail summary={application.vote_summary} />
+                <VoteTally summary={application.vote_summary} showTotal />
               </div>
             )}
           </div>
@@ -637,9 +827,10 @@ function ApplicationDetail({
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 placeholder="Add your review comment…"
+                aria-label="Add a comment for the committee"
                 className="min-h-[80px] text-sm"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && e.metaKey) {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                     handleAddComment();
                   }
                 }}
@@ -661,32 +852,136 @@ function ApplicationDetail({
           </div>
         </div>
       </div>
+
+      <ConfirmActionDialog
+        action={pendingAction}
+        name={fullName}
+        firstName={application.first_name}
+        email={application.email}
+        onCancel={() => setPendingAction(null)}
+        onConfirm={confirmPendingAction}
+      />
     </div>
   );
 }
 
-function VoteTallyDetail({
-  summary,
+function StepLink({
+  href,
+  label,
+  children,
 }: {
-  summary: ApplicationWithVotes["vote_summary"];
+  href: string | null;
+  label: string;
+  children: React.ReactNode;
 }) {
-  const total = summary.yes + summary.no + summary.waitlist;
+  const className =
+    "inline-flex h-9 w-9 items-center justify-center rounded-md text-sand-300 transition-colors";
+  if (!href) {
+    return (
+      <span aria-hidden="true" className={`${className} opacity-30`}>
+        {children}
+      </span>
+    );
+  }
   return (
-    <div className="flex items-center gap-3 text-xs">
-      <div className="flex items-center gap-1">
-        <ThumbsUp className="h-3 w-3 text-green-400" />
-        <span className="text-green-400 font-medium">{summary.yes}</span>
-      </div>
-      <div className="flex items-center gap-1">
-        <ThumbsDown className="h-3 w-3 text-red-400" />
-        <span className="text-red-400 font-medium">{summary.no}</span>
-      </div>
-      <div className="flex items-center gap-1">
-        <Hourglass className="h-3 w-3 text-blue-300" />
-        <span className="text-blue-300 font-medium">{summary.waitlist}</span>
-      </div>
-      <span className="text-sand-500 ml-auto">{total} total</span>
-    </div>
+    <Link
+      href={href}
+      aria-label={label}
+      className={`${className} hover:bg-pink-500/10 hover:text-sand-100`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function ordinal(n: number): string {
+  const suffix = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return `${n}${suffix[(v - 20) % 10] ?? suffix[v] ?? suffix[0]}`;
+}
+
+// Every action here either emails a real person or can't be undone, so each
+// one names who it affects and what will happen before it runs.
+function ConfirmActionDialog({
+  action,
+  name,
+  firstName,
+  email,
+  onCancel,
+  onConfirm,
+}: {
+  action: PendingAction | null;
+  name: string;
+  firstName: string;
+  email: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const copy = !action
+    ? null
+    : action.kind === "delete"
+      ? {
+          title: `Delete ${name}'s application?`,
+          body: `This removes the application, its votes and its comments for good. ${firstName} isn't notified.`,
+          confirm: "Delete application",
+          destructive: true,
+        }
+      : action.kind === "final-yes"
+        ? {
+            title: `Approve ${name} with your vote?`,
+            body: `Yours is the deciding yes. An account is created for ${email} and the "You're In" email goes out right away. The email can't be unsent.`,
+            confirm: `Vote yes and approve`,
+            destructive: false,
+          }
+        : action.status === "approved"
+          ? {
+              title: `Approve ${name}?`,
+              body: `An account is created for ${email} and the "You're In" email goes out right away. The email can't be unsent.`,
+              confirm: `Approve ${firstName}`,
+              destructive: false,
+            }
+          : action.status === "waitlist"
+            ? {
+                title: `Move ${name} to the waitlist?`,
+                body: `This overrides the committee vote. ${firstName} isn't emailed, so let them know yourself.`,
+                confirm: "Move to waitlist",
+                destructive: false,
+              }
+            : {
+                title: `Reject ${name}?`,
+                body: `This overrides the committee vote. ${firstName} isn't emailed, so let them know yourself.`,
+                confirm: `Reject ${firstName}`,
+                destructive: true,
+              };
+
+  return (
+    <Dialog open={!!action} onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent>
+        {copy && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{copy.title}</DialogTitle>
+              <DialogDescription>{copy.body}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="ghost" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button
+                onClick={onConfirm}
+                className={
+                  copy.destructive
+                    ? "bg-red-600 text-white hover:bg-red-700"
+                    : "bg-green-700 text-white hover:bg-green-800"
+                }
+              >
+                {copy.confirm}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -700,10 +995,10 @@ function Field({
   if (!value) return null;
   return (
     <div>
-      <h4 className="text-xs font-medium text-pink-400 uppercase tracking-wide">
+      <p className="text-xs font-semibold text-pink-300 uppercase tracking-wide">
         {label}
-      </h4>
-      <p className="mt-1 text-sm text-sand-200">{value}</p>
+      </p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-sand-200">{value}</p>
     </div>
   );
 }
