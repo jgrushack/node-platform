@@ -171,7 +171,7 @@ function TextInput({
       placeholder={q.placeholder}
       maxLength={3000}
       rows={3}
-      className="min-h-20 border-white/10 bg-white/[0.03] text-sand-100 placeholder:text-sand-600 focus-visible:border-pink-500/50 focus-visible:ring-pink-500/20"
+      className="min-h-20 border-white/10 bg-white/[0.03] text-sand-100 placeholder:text-sand-500 focus-visible:border-pink-500/50 focus-visible:ring-pink-500/20"
     />
   );
 }
@@ -417,7 +417,7 @@ export default function SurveyClient() {
             </div>
             <ProgressPulse responded={info.responded} confirmed={info.confirmed} />
             <div className="flex flex-wrap gap-2">
-              <Button asChild className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink">
+              <Button asChild className="rounded-full bg-pink-600 text-white hover:bg-pink-700">
                 <Link href="/dashboard/survey/results">
                   <BarChart3 className="mr-2 h-4 w-4" />
                   See what the camp said
@@ -643,7 +643,7 @@ export default function SurveyClient() {
         <Button
           onClick={last ? handleSubmit : next}
           disabled={submitting}
-          className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+          className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
         >
           {submitting ? (
             <>
@@ -658,7 +658,7 @@ export default function SurveyClient() {
         </Button>
       </div>
 
-      <p className="mt-6 text-center text-xs text-sand-600">
+      <p className="mt-6 text-center text-xs text-sand-500">
         Answers save as a draft on this device until you submit.
       </p>
     </div>

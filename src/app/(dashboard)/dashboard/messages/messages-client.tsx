@@ -403,11 +403,11 @@ export function MessagesClient({
       {/* Tab bar */}
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" size="sm" className={tab === "inbox" ? "bg-pink-500/15 text-pink-400 border-transparent" : "text-sand-400 border-transparent hover:text-sand-200"} onClick={() => setTab("inbox")}>
-          <Mail className="mr-1.5 h-3.5 w-3.5" /> Inbox {unreadCount > 0 && <Badge className="ml-1.5 bg-pink-500/20 text-pink-400 text-[10px]">{unreadCount}</Badge>}
+          <Mail className="mr-1.5 h-3.5 w-3.5" /> Inbox {unreadCount > 0 && <Badge className="ml-1.5 bg-pink-500/20 text-pink-400 text-[11px]">{unreadCount}</Badge>}
         </Button>
         {isAdmin && (<>
           <Button variant="outline" size="sm" className={tab === "drafts" ? "bg-pink-500/15 text-pink-400 border-transparent" : "text-sand-400 border-transparent hover:text-sand-200"} onClick={() => setTab("drafts")}>
-            <FileText className="mr-1.5 h-3.5 w-3.5" /> Drafts {drafts.length > 0 && <Badge className="ml-1.5 bg-amber/20 text-amber text-[10px]">{drafts.length}</Badge>}
+            <FileText className="mr-1.5 h-3.5 w-3.5" /> Drafts {drafts.length > 0 && <Badge className="ml-1.5 bg-amber/20 text-amber text-[11px]">{drafts.length}</Badge>}
           </Button>
           <Button variant="outline" size="sm" className={tab === "sent" ? "bg-pink-500/15 text-pink-400 border-transparent" : "text-sand-400 border-transparent hover:text-sand-200"} onClick={() => setTab("sent")}>
             <Send className="mr-1.5 h-3.5 w-3.5" /> Sent ({sentMessages.length})
@@ -433,7 +433,7 @@ export function MessagesClient({
                     <p className={`text-sm truncate ${isRead ? "text-sand-300" : "text-sand-100 font-semibold"}`}>{msg.subject}</p>
                     <p className="text-xs text-sand-500 mt-0.5">From {msg.sender_name} &middot; {new Date(msg.sent_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
                   </div>
-                  {!isRead && <Badge className="shrink-0 bg-pink-500/20 text-pink-400 text-[10px]">New</Badge>}
+                  {!isRead && <Badge className="shrink-0 bg-pink-500/20 text-pink-400 text-[11px]">New</Badge>}
                   {isAdmin && (
                     <Button variant="ghost" size="sm" className="h-7 shrink-0 text-sand-400 hover:text-red-400" onClick={(e) => { e.stopPropagation(); handleDismissMessage(msg.id); }} disabled={deletingId === msg.id} title="Remove from your inbox">
                       {deletingId === msg.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
@@ -497,7 +497,7 @@ export function MessagesClient({
                     <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
                         <p className="text-xs text-sand-500">{new Date(msg.sent_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
-                        <p className="text-[10px] text-sand-600">by {msg.sender ? [msg.sender.first_name, msg.sender.last_name].filter(Boolean).join(" ") : "Admin"}</p>
+                        <p className="text-[11px] text-sand-500">by {msg.sender ? [msg.sender.first_name, msg.sender.last_name].filter(Boolean).join(" ") : "Admin"}</p>
                       </div>
                       <Button variant="ghost" size="sm" className="h-7 text-sand-400 hover:text-red-400" onClick={() => handleDeleteMessage(msg.id)} disabled={deletingId === msg.id}>
                         {deletingId === msg.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
@@ -548,7 +548,7 @@ export function MessagesClient({
                     <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setColorPickerOpen(!colorPickerOpen)} className="rounded p-1.5 text-sand-400 hover:bg-pink-500/15 hover:text-sand-100 transition-colors" title="Text color"><Palette className="h-4 w-4" /></button>
                     {colorPickerOpen && (
                       <div className="absolute top-full right-0 mt-2 z-50 w-[240px] rounded-xl border border-pink-500/20 bg-[rgba(36,3,68,0.97)] backdrop-blur-xl p-4 shadow-2xl">
-                        <p className="text-[10px] text-sand-500 mb-3 uppercase tracking-wider font-medium">Text Color</p>
+                        <p className="text-[11px] text-sand-500 mb-3 uppercase tracking-wider font-medium">Text Color</p>
                         <div className="grid grid-cols-5 gap-3">
                           {[
                             { color: "#F90077", label: "Pink" },
@@ -680,7 +680,7 @@ export function MessagesClient({
             <Button variant="outline" className="border-pink-500/20 text-sand-300 hover:text-sand-100" onClick={handleEmailPreview} disabled={emailPreviewLoading || (!subject.trim() && !bodyHtml.trim())}>
               {emailPreviewLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MonitorSmartphone className="mr-2 h-4 w-4" />} Preview Email
             </Button>
-            <Button className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink" onClick={() => setConfirmOpen(true)} disabled={!subject.trim() || !bodyHtml.trim() || sending}>
+            <Button className="rounded-full bg-pink-600 text-white hover:bg-pink-700" onClick={() => setConfirmOpen(true)} disabled={!subject.trim() || !bodyHtml.trim() || sending}>
               {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} {sending ? "Sending..." : "Send Now"}
             </Button>
           </div>

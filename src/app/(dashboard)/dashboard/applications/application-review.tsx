@@ -758,7 +758,7 @@ function ApplicationDetail({
                       {v.voter.avatar_url ? (
                         <AvatarImage src={v.voter.avatar_url} />
                       ) : null}
-                      <AvatarFallback className="bg-pink-500/20 text-[10px] text-pink-400">
+                      <AvatarFallback className="bg-pink-500/20 text-[11px] text-pink-400">
                         {getVoterInitials(v.voter)}
                       </AvatarFallback>
                     </Avatar>
@@ -805,14 +805,14 @@ function ApplicationDetail({
                   <div key={c.id} className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Avatar className="h-6 w-6 border border-pink-500/20">
-                        <AvatarFallback className="bg-pink-500/20 text-[10px] text-pink-400">
+                        <AvatarFallback className="bg-pink-500/20 text-[11px] text-pink-400">
                           {getInitials(c.author)}
                         </AvatarFallback>
                       </Avatar>
                       <span className="text-xs font-medium text-sand-200">
                         {getAuthorName(c.author)}
                       </span>
-                      <span className="text-[10px] text-sand-500">
+                      <span className="text-[11px] text-sand-500">
                         {formatRelativeTime(c.created_at)}
                       </span>
                     </div>

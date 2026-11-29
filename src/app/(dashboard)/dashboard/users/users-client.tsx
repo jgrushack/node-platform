@@ -336,7 +336,7 @@ export function UsersClient({
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
+          transition={{ duration: 0.2 }}
         >
           <Card className="glass-card border-0 border-l-2 border-l-pink-500/50">
             <CardHeader className="pb-3">
@@ -410,7 +410,7 @@ export function UsersClient({
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
+        transition={{ duration: 0.2 }}
         className="flex flex-col gap-3 sm:flex-row"
       >
         <div className="relative flex-1">
@@ -487,7 +487,7 @@ export function UsersClient({
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
+        transition={{ duration: 0.2 }}
       >
         <Card className="glass-card border-0 overflow-hidden">
           <div className="overflow-x-auto">
@@ -845,7 +845,7 @@ export function UsersClient({
               )}
 
               <Button
-                className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+                className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
                 onClick={handleSaveProfile}
                 disabled={savingProfile}
               >

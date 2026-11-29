@@ -144,7 +144,7 @@ function TravelCell({ value }: { value: string }) {
       );
     default:
       return (
-        <span title={title} className="text-sand-600">
+        <span title={title} className="text-sand-500">
           —
         </span>
       );
@@ -192,7 +192,7 @@ function TicketIcon({ has }: { has: boolean }) {
   return has ? (
     <CheckCircle2 className="inline h-4 w-4 text-emerald-400" aria-label="Has ticket" />
   ) : (
-    <XCircle className="inline h-4 w-4 text-sand-600" aria-label="No ticket" />
+    <XCircle className="inline h-4 w-4 text-sand-500" aria-label="No ticket" />
   );
 }
 
@@ -655,7 +655,7 @@ function SapCard({ active }: { active: ReportRow[] }) {
                 }`}
               >
                 <span
-                  className={`mb-1 text-[10px] leading-none ${
+                  className={`mb-1 text-[11px] leading-none ${
                     c.shortfall > 0 ? "text-red-400" : "text-sand-400"
                   }`}
                 >
@@ -692,10 +692,10 @@ function SapCard({ active }: { active: ReportRow[] }) {
                     />
                   ))}
                 </div>
-                <span className="mt-1 text-[10px] leading-none text-sand-500">
+                <span className="mt-1 text-[11px] leading-none text-sand-500">
                   {weekday(c.day)}
                 </span>
-                <span className="text-[10px] text-sand-500">
+                <span className="text-[11px] text-sand-500">
                   {c.day.slice(8).replace(/^0/, "")}
                 </span>
               </button>
@@ -1018,7 +1018,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                       <div key={i} className="flex w-2.5 flex-col items-center justify-end self-stretch">
                         {n > 0 && (
                           <>
-                            <span className="mb-0.5 text-[10px] leading-none text-sand-400">
+                            <span className="mb-0.5 text-[11px] leading-none text-sand-400">
                               {n}
                             </span>
                             <div
@@ -1035,7 +1035,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                     ))}
                   </div>
                   <span
-                    className={`mt-1 text-[10px] leading-none ${
+                    className={`mt-1 text-[11px] leading-none ${
                       phase(day) === "build"
                         ? "text-amber"
                         : phase(day) === "strike"
@@ -1045,7 +1045,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                   >
                     {weekday(day)}
                   </span>
-                  <span className="text-[10px] text-sand-500">
+                  <span className="text-[11px] text-sand-500">
                     {day.slice(8).replace(/^0/, "")}
                   </span>
                 </button>
@@ -1123,7 +1123,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                   <div className="flex h-24 w-full flex-col items-center justify-end">
                     {n > 0 && (
                       <>
-                        <span className="mb-0.5 text-[10px] leading-none text-sand-400">
+                        <span className="mb-0.5 text-[11px] leading-none text-sand-400">
                           {n}
                         </span>
                         <div
@@ -1138,7 +1138,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                     )}
                   </div>
                   <span
-                    className={`mt-1 text-[10px] leading-none ${
+                    className={`mt-1 text-[11px] leading-none ${
                       phase(day) === "build"
                         ? "text-amber"
                         : phase(day) === "strike"
@@ -1148,7 +1148,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                   >
                     {weekday(day)}
                   </span>
-                  <span className="text-[10px] text-sand-500">
+                  <span className="text-[11px] text-sand-500">
                     {day.slice(8).replace(/^0/, "")}
                   </span>
                 </button>
@@ -1203,7 +1203,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                 className="group flex min-w-9 flex-1 flex-col items-center rounded-lg pt-1 hover:bg-amber/5"
               >
                 <div className="flex h-24 w-full flex-col items-center justify-end">
-                  <span className="mb-0.5 text-[10px] leading-none text-sand-400">
+                  <span className="mb-0.5 text-[11px] leading-none text-sand-400">
                     {inCamp[i]}
                   </span>
                   {inCamp[i] > 0 && (
@@ -1217,10 +1217,10 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
                     />
                   )}
                 </div>
-                <span className="mt-1 text-[10px] leading-none text-sand-500">
+                <span className="mt-1 text-[11px] leading-none text-sand-500">
                   {weekday(day)}
                 </span>
-                <span className="text-[10px] text-sand-500">
+                <span className="text-[11px] text-sand-500">
                   {day.slice(8).replace(/^0/, "")}
                 </span>
               </div>
@@ -1557,7 +1557,7 @@ export default function ReportsClient() {
                     placeholder="Search by name, playa name, or email…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pl-9 bg-blue-950/30 border-amber/10 text-sand-200 placeholder:text-sand-600"
+                    className="pl-9 bg-blue-950/30 border-amber/10 text-sand-200 placeholder:text-sand-500"
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -1788,7 +1788,7 @@ export default function ReportsClient() {
                                     ) : r.formsStarted ? (
                                       <span className="text-emerald-400">$0</span>
                                     ) : (
-                                      <span className="text-sand-600">—</span>
+                                      <span className="text-sand-500">—</span>
                                     )}
                                   </TableCell>
                                 )}
@@ -1869,7 +1869,7 @@ export default function ReportsClient() {
                 placeholder="Search by name or email…"
                 value={appSearch}
                 onChange={(e) => setAppSearch(e.target.value)}
-                className="pl-9 bg-blue-950/30 border-amber/10 text-sand-200 placeholder:text-sand-600"
+                className="pl-9 bg-blue-950/30 border-amber/10 text-sand-200 placeholder:text-sand-500"
               />
             </div>
             <div className="flex flex-wrap gap-2">

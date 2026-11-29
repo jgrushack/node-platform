@@ -572,7 +572,7 @@ export function CalendarClient({
                 ].map((s) => (
                   <div key={s.label} className="rounded-lg bg-white/5 p-2">
                     <p className={`text-lg font-semibold ${s.c}`}>{s.n}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-sand-500">{s.label}</p>
+                    <p className="text-[11px] uppercase tracking-wider text-sand-500">{s.label}</p>
                   </div>
                 ))}
               </div>
@@ -654,7 +654,7 @@ export function CalendarClient({
                       ? "bg-pink-600 text-white font-bold"
                       : day.isCurrentMonth
                         ? "text-sand-200"
-                        : "text-sand-600"
+                        : "text-sand-500"
                     }
                   `}
                 >
@@ -677,14 +677,14 @@ export function CalendarClient({
                   {dayEvents.slice(0, 2).map((event) => (
                     <div
                       key={event.id}
-                      className={`truncate text-[10px] leading-tight flex items-center gap-0.5 ${EVENT_TYPE_CONFIG[event.event_type].color}`}
+                      className={`truncate text-[11px] leading-tight flex items-center gap-0.5 ${EVENT_TYPE_CONFIG[event.event_type].color}`}
                     >
                       {event.event_type === "call" && <Phone className="h-2 w-2 shrink-0" />}
                       {event.title}
                     </div>
                   ))}
                   {dayEvents.length > 2 && (
-                    <div className="text-[10px] text-sand-500">
+                    <div className="text-[11px] text-sand-500">
                       +{dayEvents.length - 2} more
                     </div>
                   )}

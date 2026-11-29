@@ -242,7 +242,7 @@ export function OnboardingChecklist({ onStatusChange, onComplete }: OnboardingCh
                         onClick={() => setStep1Phase("initial")}
                         disabled={actionLoading !== null}
                         variant="ghost"
-                        className="text-sand-600 hover:text-sand-400 text-xs"
+                        className="text-sand-500 hover:text-sand-400 text-xs"
                       >
                         Back
                       </Button>

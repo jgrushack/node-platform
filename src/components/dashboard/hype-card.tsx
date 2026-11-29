@@ -285,7 +285,7 @@ function TimeCell({ value, label, pad }: { value: number; label: string; pad?: b
       <span className="font-sans text-4xl font-extrabold leading-none tabular-nums tracking-tight text-sand-50 sm:text-5xl md:text-6xl">
         {pad ? String(value).padStart(2, "0") : value}
       </span>
-      <span className="mt-2 text-[10px] font-medium uppercase tracking-[0.2em] text-sand-400 sm:text-xs">
+      <span className="mt-2 text-[11px] font-medium uppercase tracking-[0.2em] text-sand-400 sm:text-xs">
         {label}
       </span>
     </div>

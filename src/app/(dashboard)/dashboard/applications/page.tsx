@@ -5,6 +5,7 @@ import {
   getMyCommitteeRequest,
 } from "@/lib/actions/applications";
 import { ApplicationReview } from "./application-review";
+import { SEASON_TITLE } from "@/lib/season";
 import { ApplicationSummary } from "./application-summary";
 
 export default async function DashboardApplicationsPage() {
@@ -36,7 +37,7 @@ export default async function DashboardApplicationsPage() {
         <div>
           <h1 className="text-3xl font-bold text-sand-100">Applications</h1>
           <p className="mt-1 text-sand-400">
-            Membership application overview for NODE 2026.
+            Membership application overview for {SEASON_TITLE}.
           </p>
         </div>
         <ApplicationSummary summary={summary} existingRequest={existingRequest} />

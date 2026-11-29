@@ -497,7 +497,7 @@ function MemberBoard({
                 {progress.hasStrikeShift ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 ) : (
-                  <Circle className="h-4 w-4 shrink-0 text-sand-600" />
+                  <Circle className="h-4 w-4 shrink-0 text-sand-500" />
                 )}
                 <span
                   className={
@@ -511,7 +511,7 @@ function MemberBoard({
                 {progress.hasBbqShift ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
                 ) : (
-                  <Circle className="h-4 w-4 shrink-0 text-sand-600" />
+                  <Circle className="h-4 w-4 shrink-0 text-sand-500" />
                 )}
                 <span
                   className={

@@ -107,7 +107,7 @@ function getStatusIconColor(status: CampStatus): string {
     return "text-red-400";
   }
   if (status.label === "Approved") return "text-amber";
-  if (status.label === "Not Attending") return "text-sand-600";
+  if (status.label === "Not Attending") return "text-sand-500";
   return "text-sand-500";
 }
 
@@ -551,6 +551,14 @@ export default function DashboardPage() {
       urgent: true,
     });
   }
+  // An unpaid balance always counts, so this card can never say "all clear"
+  // underneath a balance-owed nudge.
+  if (balance !== null && balance > 0) {
+    attentionItems.push({
+      label: `$${(balance / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })} still owed for 2026`,
+      urgent: true,
+    });
+  }
   // Documents attention items — will be enabled when docs are completable
   const actionDocs = documents.filter((d) => d.type === "action" && !d.comingSoon);
   if (actionDocs.length > 0) {
@@ -717,7 +725,8 @@ export default function DashboardPage() {
       onClick: () => nextEvent && setShowEventDialog(true),
     },
     {
-      label: "Balance",
+      // Scoped to this camp year; Payments shows the total across everything.
+      label: "2026 Balance",
       value:
         balance !== null
           ? `$${(balance / 100).toLocaleString("en-US", {
@@ -727,7 +736,9 @@ export default function DashboardPage() {
       icon: CreditCard,
       color: "text-golden",
       valueColor: "text-sand-100",
-      subtext: null as string | null,
+      subtext: (balance !== null && balance > 0 ? "Pay or see details" : "See payments") as string | null,
+      clickable: true,
+      onClick: () => router.push("/dashboard/payments"),
     },
   ];
 
@@ -1006,7 +1017,7 @@ export default function DashboardPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-          <Card className="glass-card border-0 border-l-2 border-l-red-400/60">
+          <Card className="glass-card border-0 ring-1 ring-red-400/40">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-red-500/15 ring-1 ring-red-500/30">
@@ -1176,7 +1187,7 @@ export default function DashboardPage() {
             key={stat.label}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: i * 0.1 }}
+            transition={{ duration: 0.4, delay: i * 0.03 }}
           >
             <Card
               className={`glass-card border-0 h-full ${
@@ -1222,7 +1233,7 @@ export default function DashboardPage() {
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
+              transition={{ duration: 0.25 }}
             >
               <Card className="glass-card border-0">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -1260,7 +1271,7 @@ export default function DashboardPage() {
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.55 }}
+              transition={{ duration: 0.25 }}
             >
               <Card className="glass-card border-0">
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -1288,12 +1299,12 @@ export default function DashboardPage() {
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6 }}
+        transition={{ duration: 0.25 }}
       >
         <Card className="glass-card border-0">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-sand-400">
-              Requires Attention
+              Needs your attention
             </CardTitle>
             <AlertCircle className="h-4 w-4 text-coral" />
           </CardHeader>
@@ -1302,7 +1313,7 @@ export default function DashboardPage() {
               <div className="flex items-center gap-3 py-2">
                 <CheckCircle2 className="h-5 w-5 text-green-400" />
                 <p className="text-sm text-sand-200">
-                  You&apos;re all good to go!
+                  Nothing needs you right now.
                 </p>
               </div>
             ) : (
@@ -1330,7 +1341,7 @@ export default function DashboardPage() {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
+          transition={{ duration: 0.25 }}
         >
           <Card className="glass-card border-0">
             <CardHeader>
@@ -1370,7 +1381,7 @@ export default function DashboardPage() {
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
+            transition={{ duration: 0.25 }}
           >
             <Card className="glass-card border-0">
               <CardHeader>
@@ -1381,7 +1392,8 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3">
-                  {documents.map((doc) => (
+                  {/* Unfinished documents stay out of sight until they exist. */}
+                  {documents.filter((doc) => !doc.comingSoon).map((doc) => (
                     <li
                       key={doc.label}
                       className={`flex items-center gap-3 ${
@@ -1406,12 +1418,12 @@ export default function DashboardPage() {
                         {doc.label}
                       </span>
                       {doc.comingSoon ? (
-                        <Badge className="ml-auto bg-sand-700/30 text-sand-500 text-[10px]">
+                        <Badge className="ml-auto bg-sand-700/30 text-sand-500 text-[11px]">
                           Coming Soon
                         </Badge>
                       ) : doc.type === "view" ? (
-                        <Badge className="ml-auto bg-blue-500/15 text-blue-400 text-[10px]">
-                          View Only
+                        <Badge className="ml-auto bg-blue-500/15 text-blue-300 text-xs">
+                          View only
                         </Badge>
                       ) : null}
                     </li>
@@ -1426,7 +1438,7 @@ export default function DashboardPage() {
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.85 }}
+              transition={{ duration: 0.25 }}
             >
               <Card className="glass-card border-0">
                 <CardHeader>
@@ -1482,7 +1494,7 @@ export default function DashboardPage() {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.85 }}
+          transition={{ duration: 0.25 }}
         >
           <Card className="glass-card border-0">
             <CardHeader>
@@ -1715,7 +1727,7 @@ export default function DashboardPage() {
               <Button
                 onClick={handleSetPassword}
                 disabled={savingPassword}
-                className="flex-1 rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+                className="flex-1 rounded-full bg-pink-600 text-white hover:bg-pink-700"
               >
                 {savingPassword && (
                   <Spinner className="mr-2 h-4 w-4 animate-spin" />

@@ -91,7 +91,7 @@ function DayButton({
           : "border-white/10 bg-white/5 text-sand-300 hover:border-pink-400/40 hover:bg-white/10"
       )}
     >
-      <span className="text-[10px] font-medium uppercase tracking-wide text-sand-500">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-sand-500">
         {option.weekday}
       </span>
       <span className="text-sm font-semibold">{option.label}</span>

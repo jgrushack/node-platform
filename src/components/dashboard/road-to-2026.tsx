@@ -50,7 +50,7 @@ const STATUS: Record<
   },
   soon: {
     icon: Clock,
-    tint: "text-sand-600",
+    tint: "text-sand-500",
     ring: "bg-sand-700/15 ring-sand-700/30",
     detail: "text-sand-500",
   },

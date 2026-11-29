@@ -46,7 +46,7 @@ const ONBOARDING_REQUIRED_FIELDS = [
 
 function RequiredBadge() {
   return (
-    <span className="ml-1.5 inline-flex items-center rounded-full bg-coral/15 px-1.5 py-0.5 text-[10px] font-medium text-coral">
+    <span className="ml-1.5 inline-flex items-center rounded-full bg-coral/15 px-1.5 py-0.5 text-[11px] font-medium text-coral">
       Required
     </span>
   );
@@ -630,7 +630,7 @@ export default function ProfilePage() {
           </div>
 
           <Button
-            className="rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+            className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
             onClick={handleSave}
             disabled={saving}
           >

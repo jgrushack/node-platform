@@ -191,7 +191,7 @@ export default function WikiClient({
                         >
                           <span>{p.title}</span>
                           {n > 0 && (
-                            <span className="rounded-full bg-pink-500/20 px-1.5 text-[10px] text-pink-300">
+                            <span className="rounded-full bg-pink-500/20 px-1.5 text-[11px] text-pink-300">
                               {n}
                             </span>
                           )}

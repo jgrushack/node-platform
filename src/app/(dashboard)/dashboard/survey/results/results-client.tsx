@@ -90,7 +90,7 @@ function DistBar({
             </div>
             <span className="text-right tabular-nums text-sand-400">
               {r.count}
-              <span className="text-sand-600"> · {pct}%</span>
+              <span className="text-sand-500"> · {pct}%</span>
             </span>
           </div>
         );
@@ -215,7 +215,7 @@ function TextResult({
         </ul>
       )}
       {open && items.length === 0 && (
-        <p className="text-xs text-sand-600">No answers yet.</p>
+        <p className="text-xs text-sand-500">No answers yet.</p>
       )}
     </div>
   );
@@ -253,7 +253,7 @@ function SensitiveResult({
         </p>
       )}
       {unlocked && pool.length === 0 && (
-        <p className="text-xs text-sand-600">No answers yet.</p>
+        <p className="text-xs text-sand-500">No answers yet.</p>
       )}
       {unlocked && pool.length > 0 && (
         <ul className="space-y-2">

@@ -208,7 +208,7 @@ export function StorageSurveyModal({
                     <Icon className="h-5 w-5 text-pink-400" />
                   </div>
                   <p className="text-xs font-medium text-sand-100">{item.label}</p>
-                  <p className="whitespace-nowrap text-[10px] leading-none text-sand-400">
+                  <p className="whitespace-nowrap text-[11px] leading-none text-sand-400">
                     ${item.priceCents / 100}/yr
                     {item.note && <span className="text-amber-300"> &#9889;</span>}
                   </p>

@@ -423,7 +423,7 @@ export default function MembersPage() {
                     </span>
                   )}
                   {isAdmin && !member.is_active && (
-                    <Badge className="shrink-0 bg-sand-700/30 text-sand-500 text-[10px]">
+                    <Badge className="shrink-0 bg-sand-700/30 text-sand-500 text-[11px]">
                       Inactive
                     </Badge>
                   )}
@@ -477,7 +477,7 @@ export default function MembersPage() {
                           </span>
                         )}
                         {isAdmin && !member.is_active && (
-                          <Badge className="shrink-0 bg-sand-700/30 text-sand-500 text-[10px]">
+                          <Badge className="shrink-0 bg-sand-700/30 text-sand-500 text-[11px]">
                             Inactive
                           </Badge>
                         )}
@@ -537,11 +537,11 @@ export default function MembersPage() {
                       Member profile details
                     </DialogDescription>
                     <div className="flex items-center gap-2 mt-1.5">
-                      <Badge className="bg-pink-500/20 text-pink-400 text-[10px] capitalize">
+                      <Badge className="bg-pink-500/20 text-pink-400 text-[11px] capitalize">
                         {selectedMember.role.replace("_", " ")}
                       </Badge>
                       {isAdmin && !selectedMember.is_active && (
-                        <Badge className="bg-sand-700/30 text-sand-500 text-[10px]">
+                        <Badge className="bg-sand-700/30 text-sand-500 text-[11px]">
                           Inactive
                         </Badge>
                       )}

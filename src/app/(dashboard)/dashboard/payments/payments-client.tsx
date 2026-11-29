@@ -565,7 +565,7 @@ function DashboardView({
                 {loading ? "…" : formattedBalance ?? "$0.00"}
               </p>
             </div>
-            <DollarSign className="h-8 w-8 text-sand-600" />
+            <DollarSign className="h-8 w-8 text-sand-500" />
           </div>
           {hasTicketInvoice && (
             <p className="mt-4 border-t border-blue-900/30 pt-3 text-xs text-sand-400">
@@ -589,7 +589,7 @@ function DashboardView({
           ) : null}
           {canPay && (
             <Button
-              className="mt-4 w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+              className="mt-4 w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
               onClick={makePayment}
             >
               <Wallet className="mr-2 h-4 w-4" />
@@ -629,7 +629,7 @@ function DashboardView({
       >
         {storagePayable && (
           <Button
-            className="rounded-full bg-blue-500 text-white hover:bg-blue-600"
+            className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
             onClick={onPayStorage}
           >
             <Wallet className="mr-2 h-4 w-4" />
@@ -639,7 +639,7 @@ function DashboardView({
         {!hasStorage ? (
           <Button
             variant="outline"
-            className="rounded-full border-blue-500/30 text-blue-200 hover:bg-blue-500/10"
+            className="rounded-full border-pink-500/30 text-pink-200 hover:bg-pink-500/10"
             onClick={onEditStorage}
           >
             <Pencil className="mr-2 h-4 w-4" />
@@ -648,7 +648,7 @@ function DashboardView({
         ) : storageEditable ? (
           <Button
             variant="outline"
-            className="rounded-full border-blue-500/30 text-blue-200 hover:bg-blue-500/10"
+            className="rounded-full border-pink-500/30 text-pink-200 hover:bg-pink-500/10"
             onClick={onEditStorage}
           >
             <Pencil className="mr-2 h-4 w-4" />
@@ -668,7 +668,7 @@ function DashboardView({
       >
         {equipmentPayable && (
           <Button
-            className="rounded-full bg-amber text-blue-950 hover:bg-amber/90"
+            className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
             onClick={onPayEquipment}
           >
             <Wallet className="mr-2 h-4 w-4" />
@@ -677,7 +677,7 @@ function DashboardView({
         )}
         <Button
           variant="outline"
-          className="rounded-full border-amber/30 text-amber hover:bg-amber/10"
+          className="rounded-full border-pink-500/30 text-pink-200 hover:bg-pink-500/10"
           onClick={() => onNavigate("equipment")}
         >
           {hasEquipment
@@ -754,8 +754,8 @@ function DonateCard({ donations }: { donations: DonationSummary | null }) {
                 }}
                 className={`rounded-full border px-4 py-1.5 text-sm tabular-nums transition-colors ${
                   active
-                    ? "border-rose-400/60 bg-rose-500/20 text-rose-100"
-                    : "border-white/10 bg-white/[0.03] text-sand-300 hover:border-rose-400/40"
+                    ? "border-pink-400/60 bg-pink-500/20 text-pink-100"
+                    : "border-white/10 bg-white/[0.03] text-sand-300 hover:border-pink-400/40"
                 }`}
               >
                 ${n}
@@ -771,19 +771,19 @@ function DonateCard({ donations }: { donations: DonationSummary | null }) {
               placeholder="Other"
               value={custom}
               onChange={(e) => setCustom(e.target.value.replace(/[^0-9]/g, ""))}
-              className="h-9 w-28 rounded-full border-white/10 bg-white/[0.03] pl-7 text-sand-100 placeholder:text-sand-600"
+              className="h-9 w-28 rounded-full border-white/10 bg-white/[0.03] pl-7 text-sand-100 placeholder:text-sand-500"
             />
           </div>
           <Button
             onClick={donate}
             disabled={!valid || busy}
-            className="rounded-full bg-rose-500 text-white hover:bg-rose-600"
+            className="rounded-full bg-pink-600 text-white hover:bg-pink-700"
           >
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Heart className="mr-2 h-4 w-4" />}
             Donate{valid && chosen ? ` $${chosen.toLocaleString("en-US")}` : ""}
           </Button>
         </div>
-        <p className="text-[11px] text-sand-600">
+        <p className="text-[11px] text-sand-500">
           NODE&apos;s 501(c)(3) application is in progress. Once approved, gifts made after the
           effective date are tax-deductible and you&apos;ll get a receipt.
         </p>
@@ -1077,7 +1077,7 @@ function DuesFlow({
             </div>
 
             <Button
-              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
               disabled={!selectedTier || selectedTier <= 0}
               onClick={() => setStep(2)}
             >
@@ -1214,7 +1214,7 @@ function DuesFlow({
             </p>
 
             <Button
-              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
               disabled={payTodayDollars <= 0 || payOverCap}
               onClick={() => setStep(3)}
             >
@@ -1280,7 +1280,7 @@ function DuesFlow({
             </p>
 
             <Button
-              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700 glow-pink"
+              className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
               disabled={processing}
               onClick={handlePaymentSubmit}
             >
@@ -1535,7 +1535,7 @@ function EquipmentView({ onBack }: { onBack: () => void }) {
               aria-label={`Remove one ${i.label}`}
               onClick={() => setItemQty(i.key, q - 1, i.available)}
               disabled={q === 0}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-amber/30 text-sand-300 transition-colors hover:bg-amber/10 disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-sand-400/30 text-sand-300 transition-colors hover:bg-amber/10 disabled:opacity-30"
             >
               <Minus className="h-3 w-3" />
             </button>
@@ -1547,7 +1547,7 @@ function EquipmentView({ onBack }: { onBack: () => void }) {
               aria-label={`Add one ${i.label}`}
               onClick={() => setItemQty(i.key, q + 1, i.available)}
               disabled={atMax}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-amber/30 text-sand-300 transition-colors hover:bg-amber/10 disabled:opacity-30"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-sand-400/30 text-sand-300 transition-colors hover:bg-amber/10 disabled:opacity-30"
             >
               <Plus className="h-3 w-3" />
             </button>
@@ -1643,7 +1643,7 @@ function EquipmentView({ onBack }: { onBack: () => void }) {
 
       <div className="space-y-2">
         <Button
-          className="w-full rounded-full bg-amber text-blue-950 hover:bg-amber/90"
+          className="w-full rounded-full bg-pink-600 text-white hover:bg-pink-700"
           disabled={reserveDisabled}
           onClick={() => handleReserve(true)}
         >

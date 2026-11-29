@@ -141,6 +141,11 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading), sans-serif;
   }
+  /* Neuropol is a display face. Headings set at label sizes read better in
+     the body face, so small headings fall back to Exo 2. */
+  :is(h1, h2, h3, h4, h5, h6):is(.text-xs, .text-sm) {
+    font-family: var(--font-sans), sans-serif;
+  }
   ::selection {
     background: rgba(249, 0, 119, 0.45);
     color: #FDF8F0;
