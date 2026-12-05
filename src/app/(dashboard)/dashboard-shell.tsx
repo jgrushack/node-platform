@@ -21,6 +21,7 @@ import {
   BookOpen,
   ClipboardList,
   Gift,
+  Flag,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -32,6 +33,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { createClient } from "@/lib/supabase/client";
+import { ReportDiscrepancyDialog } from "@/components/dashboard/report-discrepancy-dialog";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { label: string; items: NavItem[] };
@@ -45,6 +47,8 @@ function buildNav(role: string): NavGroup[] {
     // Reports (roster / arrivals / rides) is camp-wide; payments inside it
     // are still admin-gated server-side.
     { href: "/dashboard/reports", label: "Reports", icon: BarChart3 },
+    // Members see what they've flagged; admins see everyone's.
+    { href: "/dashboard/discrepancies", label: "Discrepancies", icon: Flag },
   ];
   if (role === "super_admin") {
     ops.push({ href: "/dashboard/users", label: "Users", icon: Shield });
@@ -94,6 +98,8 @@ export function DashboardShell({
   const [loggingOut, setLoggingOut] = useState(false);
   const [viewAsRole, setViewAsRole] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [openReports, setOpenReports] = useState(0);
+  const [reportOpen, setReportOpen] = useState(false);
 
   // "View as" is a super-admin preview kept in localStorage.
   useEffect(() => {
@@ -120,10 +126,20 @@ export function DashboardShell({
         .then(({ count }) => {
           if (!ignore) setUnreadCount(count || 0);
         });
+      // Admins get a count of reports waiting on them.
+      if (role === "admin" || role === "super_admin") {
+        supabase
+          .from("discrepancy_reports")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "open")
+          .then(({ count }) => {
+            if (!ignore) setOpenReports(count || 0);
+          });
+      }
     });
     // Guard against out-of-order responses on fast navigation.
     return () => { ignore = true; };
-  }, [pathname]);
+  }, [pathname, role]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -146,7 +162,14 @@ export function DashboardShell({
             const isActive =
               pathname === item.href ||
               (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
-            const unread = item.href === "/dashboard/messages" ? unreadCount : 0;
+            const unread =
+              item.href === "/dashboard/messages"
+                ? unreadCount
+                : item.href === "/dashboard/discrepancies"
+                  ? openReports
+                  : 0;
+            const unreadLabel =
+              item.href === "/dashboard/messages" ? " unread" : " open";
             return (
               <Link
                 key={item.href}
@@ -163,7 +186,7 @@ export function DashboardShell({
                 {unread > 0 && (
                   <span className="ml-auto rounded-full bg-pink-600 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">
                     {unread}
-                    <span className="sr-only"> unread</span>
+                    <span className="sr-only">{unreadLabel}</span>
                   </span>
                 )}
               </Link>
@@ -189,6 +212,15 @@ export function DashboardShell({
         <ScrollArea className="flex-1 px-3 py-4">
           <nav aria-label="Dashboard" className="space-y-5">{navLinks()}</nav>
         </ScrollArea>
+        <div className="border-t border-pink-500/10 p-3">
+          <button
+            onClick={() => setReportOpen(true)}
+            className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-sand-300 transition-colors hover:bg-pink-500/5 hover:text-sand-100"
+          >
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            Report a discrepancy
+          </button>
+        </div>
       </aside>
 
       {/* Main area — min-w-0 lets wide children (tables, emails) scroll inside
@@ -212,10 +244,17 @@ export function DashboardShell({
                   <Image src="/node-mark.svg" alt="NODE" width={28} height={28} />
                   <SheetTitle className="text-lg font-bold font-brand text-sand-100">NODE</SheetTitle>
                 </div>
-                <nav aria-label="Dashboard" className="space-y-5 overflow-y-auto px-3 py-4 pb-24" style={{ maxHeight: "calc(100dvh - 4rem)" }}>
+                <nav aria-label="Dashboard" className="space-y-5 overflow-y-auto px-3 py-4 pb-36" style={{ maxHeight: "calc(100dvh - 4rem)" }}>
                   {navLinks(() => setMobileOpen(false))}
                 </nav>
                 <div className="absolute bottom-0 left-0 right-0 border-t border-pink-500/10 bg-blue-950/90 p-4">
+                  <button
+                    onClick={() => { setMobileOpen(false); setReportOpen(true); }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand-300 hover:bg-pink-500/5 hover:text-sand-100"
+                  >
+                    <Flag className="h-4 w-4" aria-hidden="true" />
+                    Report a discrepancy
+                  </button>
                   <button
                     onClick={() => { setMobileOpen(false); handleLogout(); }}
                     disabled={loggingOut}
@@ -305,6 +344,7 @@ export function DashboardShell({
           <main className="p-4 md:p-8">{children}</main>
         </ScrollArea>
       </div>
+      <ReportDiscrepancyDialog open={reportOpen} onOpenChange={setReportOpen} />
     </div>
   );
 }
