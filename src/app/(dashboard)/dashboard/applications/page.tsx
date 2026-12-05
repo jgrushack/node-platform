@@ -58,7 +58,7 @@ export default async function DashboardApplicationsPage() {
     );
   }
 
-  // Applications from before the last burn ended are archived automatically.
+  // A season's applications archive themselves a week before its burn starts.
   const currentSeason = result.reduce(
     (latest, a) => Math.max(latest, a.season),
     seasonYearFor(new Date().toISOString())

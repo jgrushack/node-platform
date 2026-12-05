@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { seasonCutoff } from "@/lib/season";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -107,8 +108,8 @@ export type CampReportResult =
       /** False for years that only have a roster (before the platform tracked
        *  dues, travel, gear and jobs). */
       detailed: boolean;
-      /** Burn end dates by year, for sorting applications into seasons. */
-      burnEnds: Record<number, string | null>;
+      /** Application cutoff by camp year, for sorting applications into seasons. */
+      seasonCutoffs: Record<number, string | null>;
       /** Sees dues amounts/balances + can cancel registrations. */
       isSuperAdmin: boolean;
       /** Sees dues paid/partial/unpaid status, applications, emergency contacts. */
@@ -164,7 +165,7 @@ export async function getCampReport(
 
   // Camp years that have a roster. The newest one is the default.
   const [{ data: campYears }, { data: regYears }] = await Promise.all([
-    admin.from("camp_years").select("id, year, end_date"),
+    admin.from("camp_years").select("id, year, start_date"),
     admin.from("registrations").select("camp_year_id"),
   ]);
   const withRoster = new Set(
@@ -173,10 +174,10 @@ export async function getCampReport(
   const allYears = (campYears ?? []) as {
     id: string;
     year: number;
-    end_date: string | null;
+    start_date: string | null;
   }[];
-  const burnEnds: Record<number, string | null> = {};
-  for (const y of allYears) burnEnds[y.year] = y.end_date;
+  const seasonCutoffs: Record<number, string | null> = {};
+  for (const y of allYears) seasonCutoffs[y.year] = seasonCutoff(y.start_date);
   const years = allYears
     .filter((y) => withRoster.has(y.id))
     .map((y) => y.year)
@@ -522,7 +523,7 @@ export async function getCampReport(
     year,
     years,
     detailed,
-    burnEnds,
+    seasonCutoffs,
     isSuperAdmin,
     isAdmin,
   };

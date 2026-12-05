@@ -1248,7 +1248,7 @@ export default function ReportsClient() {
   const [year, setYear] = useState<number | null>(null);
   const [years, setYears] = useState<number[]>([]);
   const [detailed, setDetailed] = useState(true);
-  const [burnEnds, setBurnEnds] = useState<Record<number, string | null>>({});
+  const [seasonCutoffs, setSeasonCutoffs] = useState<Record<number, string | null>>({});
   const [switching, setSwitching] = useState(false);
   const [tab, setTab] = useState("roster");
   const [search, setSearch] = useState("");
@@ -1274,7 +1274,7 @@ export default function ReportsClient() {
       setYear(res.year);
       setYears(res.years);
       setDetailed(res.detailed);
-      setBurnEnds(res.burnEnds);
+      setSeasonCutoffs(res.seasonCutoffs);
       setIsSuperAdmin(res.isSuperAdmin);
       setIsAdmin(res.isAdmin);
     }
@@ -1439,7 +1439,7 @@ export default function ReportsClient() {
     year == null
       ? []
       : allApplications.filter(
-          (a) => seasonYearFor(a.created_at, burnEnds) === year
+          (a) => seasonYearFor(a.created_at, seasonCutoffs) === year
         );
   const showApplications = isAdmin && applications.length > 0;
 

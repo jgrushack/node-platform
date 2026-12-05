@@ -1,6 +1,6 @@
 "use server";
 
-import { seasonYearFor, previousBurnEnd, type BurnEnds } from "@/lib/season";
+import { seasonYearFor, previousCutoff, seasonCutoff, type SeasonCutoffs } from "@/lib/season";
 import { randomUUID } from "crypto";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -72,14 +72,14 @@ async function requireAdmin() {
   return { error: null, supabase, user };
 }
 
-/** Burn end dates by year, for sorting applications into seasons. */
-async function loadBurnEnds(
+/** Application cutoff by camp year, for sorting applications into seasons. */
+async function loadSeasonCutoffs(
   supabase: Awaited<ReturnType<typeof createClient>>
-): Promise<BurnEnds> {
-  const { data } = await supabase.from("camp_years").select("year, end_date");
-  const ends: BurnEnds = {};
-  for (const row of (data ?? []) as { year: number; end_date: string | null }[]) {
-    ends[row.year] = row.end_date;
+): Promise<SeasonCutoffs> {
+  const { data } = await supabase.from("camp_years").select("year, start_date");
+  const ends: SeasonCutoffs = {};
+  for (const row of (data ?? []) as { year: number; start_date: string | null }[]) {
+    ends[row.year] = seasonCutoff(row.start_date);
   }
   return ends;
 }
@@ -394,7 +394,7 @@ export async function getApplicationsWithVotes(): Promise<
     return { error: "Failed to load votes." };
   }
 
-  const burnEnds = await loadBurnEnds(supabase);
+  const seasonCutoffs = await loadSeasonCutoffs(supabase);
 
   // Group votes by application_id
   const votesByApp = new Map<string, ApplicationVote[]>();
@@ -417,7 +417,7 @@ export async function getApplicationsWithVotes(): Promise<
 
     return {
       ...(app as ApplicationRow),
-      season: seasonYearFor(app.created_at, burnEnds),
+      season: seasonYearFor(app.created_at, seasonCutoffs),
       votes: appVotes,
       vote_summary: summary,
       current_user_vote: currentUserVote,
@@ -853,10 +853,10 @@ export async function getApplicationSummary(): Promise<
   const adminClient = createAdminClient();
 
   // Count this season's applications by status. Everything submitted up to
-  // the end of the last burn belongs to the archive.
-  const burnEnds = await loadBurnEnds(supabase);
+  // a week before the last burn belongs to the archive.
+  const seasonCutoffs = await loadSeasonCutoffs(supabase);
   const today = new Date().toISOString();
-  const seasonStart = `${previousBurnEnd(seasonYearFor(today, burnEnds), burnEnds)}T23:59:59.999Z`;
+  const seasonStart = `${previousCutoff(seasonYearFor(today, seasonCutoffs), seasonCutoffs)}T23:59:59.999Z`;
 
   const { count: pendingCount } = await adminClient
     .from("applications")

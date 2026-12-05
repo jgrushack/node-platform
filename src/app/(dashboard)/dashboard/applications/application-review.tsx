@@ -179,7 +179,7 @@ export function ApplicationReview({
         </p>
       )}
 
-      {/* This season vs. everything from before the last burn */}
+      {/* This season vs. earlier seasons */}
       <div
         role="group"
         aria-label="Season"
@@ -278,7 +278,7 @@ export function ApplicationReview({
                 >
                   {applications.length === 0
                     ? view === "archive"
-                      ? "Nothing archived yet. Each season's applications move here after the burn."
+                      ? "Nothing archived yet. Each season's applications move here a week before the burn."
                       : `No applications for NODE ${currentSeason} yet. Last season's are in the archive.`
                     : needle
                       ? `Nothing matches "${query.trim()}". Try a different name or clear the search.`
