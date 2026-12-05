@@ -55,6 +55,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import {
   getCampReport,
+  type CampSeason,
   cancelRegistration,
   type ReportRow,
 } from "@/lib/actions/reports";
@@ -503,16 +504,60 @@ function DetailModal({
 
 // ── Arrivals tab ─────────────────────────────────────────────────────
 
-// Camp window: Reno landings start Aug 24, strike ends Sep 7.
-const SCHEDULE_DAYS: string[] = (() => {
-  const out: string[] = [];
-  const d = new Date("2026-08-24T12:00:00");
-  for (let i = 0; i < 15; i++) {
-    out.push(d.toISOString().slice(0, 10));
-    d.setDate(d.getDate() + 1);
-  }
-  return out;
-})();
+// How the camp calendar hangs off the two dates each year sets (gate open and
+// end of strike). These offsets are how NODE runs every year, not one year's dates.
+/** Reno landings and early entry start this many days before gate opens. */
+const EARLY_WINDOW_DAYS = 6;
+/** Build proper starts this many days before gate opens. */
+const BUILD_LEAD_DAYS = 4;
+/** Strike covers the last days of the camp window. */
+const STRIKE_DAYS = 3;
+
+const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+type CampCalendar = {
+  /** Every day from the first Reno landing to the end of strike. */
+  scheduleDays: string[];
+  /** Days before gate opens, when entry needs a Setup Access Pass. */
+  buildDays: string[];
+  sapQuota: Record<string, number>;
+  sapTotal: number;
+  endDate: string;
+  phase: (day: string) => "pre" | "build" | "event" | "strike";
+};
+
+/** Null until the camp year has both dates set. */
+function campCalendar(season: CampSeason): CampCalendar | null {
+  const { startDate, endDate } = season;
+  if (!startDate || !endDate || endDate < startDate) return null;
+  const first = addDays(startDate, -EARLY_WINDOW_DAYS);
+  const scheduleDays: string[] = [];
+  for (let d = first; d <= endDate; d = addDays(d, 1)) scheduleDays.push(d);
+  const buildDays = scheduleDays.filter((d) => d < startDate);
+  const sapQuota: Record<string, number> = {};
+  for (const d of buildDays) sapQuota[d] = season.sapQuota[d] ?? 0;
+  const buildStart = addDays(startDate, -BUILD_LEAD_DAYS);
+  const strikeStart = addDays(endDate, -(STRIKE_DAYS - 1));
+  return {
+    scheduleDays,
+    buildDays,
+    sapQuota,
+    sapTotal: Object.values(sapQuota).reduce((x, y) => x + y, 0),
+    endDate,
+    phase: (day) =>
+      day < buildStart
+        ? "pre"
+        : day < startDate
+          ? "build"
+          : day < strikeStart
+            ? "event"
+            : "strike",
+  };
+}
 
 const weekday = (day: string) =>
   new Date(`${day}T12:00:00`)
@@ -526,19 +571,6 @@ const CHART = {
   camp: "#d97706",
   depart: "#7c3aed",
 };
-
-// Setup Access Pass allocation per build day (from BMorg placement).
-// Gate opens to everyone Sun Aug 30; before that, entry requires an SAP.
-const SAP_QUOTA: Record<string, number> = {
-  "2026-08-24": 0,
-  "2026-08-25": 6,
-  "2026-08-26": 12,
-  "2026-08-27": 10,
-  "2026-08-28": 4,
-  "2026-08-29": 0,
-};
-const BUILD_DAYS = Object.keys(SAP_QUOTA);
-const SAP_TOTAL = Object.values(SAP_QUOTA).reduce((a, b) => a + b, 0);
 
 // Travel-status hues, validated on the blue-950 surface (dataviz six-check
 // run; purple's contrast WARN is relieved by the visible name label on chips).
@@ -555,7 +587,14 @@ const RIDE_FALLBACK = "#64748b";
  *  and the real constraint is cumulative: arrivals-so-far ≤ passes-so-far.
  *  Each column shows that day's issued passes plus any arrivals covered by
  *  rolled-forward passes; red = a true cumulative shortfall. */
-function SapCard({ active }: { active: ReportRow[] }) {
+function SapCard({
+  active,
+  cal,
+}: {
+  active: ReportRow[];
+  cal: CampCalendar;
+}) {
+  const { buildDays: BUILD_DAYS, sapQuota: SAP_QUOTA, sapTotal: SAP_TOTAL } = cal;
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const byDay = new Map<string, ReportRow[]>();
   active.forEach((r) => {
@@ -581,20 +620,30 @@ function SapCard({ active }: { active: ReportRow[] }) {
     shortfall: number; // arrivals with no pass available at all
     spare: number; // this day's passes left over (roll forward)
   };
-  let carry = 0;
-  const calc: DayCalc[] = BUILD_DAYS.map((day) => {
-    const n = byDay.get(day)?.length ?? 0;
-    const issued = SAP_QUOTA[day];
-    const usable = carry + issued;
-    const fromCarry = Math.min(n, carry);
-    const fromToday = Math.min(n - fromCarry, issued);
-    const shortfall = n - fromCarry - fromToday;
-    const spare = issued - fromToday;
-    carry = carry - fromCarry + spare;
-    return { day, n, issued, usable, fromToday, fromCarry, shortfall, spare };
-  });
+  const { calc, leftover } = BUILD_DAYS.reduce<{
+    calc: DayCalc[];
+    leftover: number;
+  }>(
+    (acc, day) => {
+      const carry = acc.leftover;
+      const n = byDay.get(day)?.length ?? 0;
+      const issued = SAP_QUOTA[day];
+      const usable = carry + issued;
+      const fromCarry = Math.min(n, carry);
+      const fromToday = Math.min(n - fromCarry, issued);
+      const shortfall = n - fromCarry - fromToday;
+      const spare = issued - fromToday;
+      return {
+        calc: [
+          ...acc.calc,
+          { day, n, issued, usable, fromToday, fromCarry, shortfall, spare },
+        ],
+        leftover: carry - fromCarry + spare,
+      };
+    },
+    { calc: [], leftover: 0 }
+  );
   const shortDays = calc.filter((c) => c.shortfall > 0);
-  const leftover = carry;
 
   const maxSlots = Math.max(
     1,
@@ -889,7 +938,35 @@ function RidesCard({ active }: { active: ReportRow[] }) {
   );
 }
 
-function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
+function ArrivalsTab({
+  rows,
+  season,
+}: {
+  rows: ReportRow[];
+  season: CampSeason;
+}) {
+  const cal = campCalendar(season);
+  if (!cal) {
+    return (
+      <Card className="glass-card border-0">
+        <CardContent className="py-10 text-center text-sand-400">
+          This camp year has no start and end dates yet. Once they are set,
+          arrivals and departures show up here.
+        </CardContent>
+      </Card>
+    );
+  }
+  return <ArrivalsBoard rows={rows} cal={cal} />;
+}
+
+function ArrivalsBoard({
+  rows,
+  cal,
+}: {
+  rows: ReportRow[];
+  cal: CampCalendar;
+}) {
+  const { scheduleDays: SCHEDULE_DAYS, phase } = cal;
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [showNoDates, setShowNoDates] = useState(false);
   const [selectedDepartDay, setSelectedDepartDay] = useState<string | null>(null);
@@ -923,7 +1000,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
         (r) =>
           r.arrivalDate &&
           r.arrivalDate <= day &&
-          day <= (r.departureDate ?? "2026-09-07")
+          day <= (r.departureDate ?? cal.endDate)
       ).length
   );
   const noDates = active.filter((r) => !r.arrivalDate);
@@ -948,15 +1025,6 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
 
   const selArrivals = selectedDay ? arrivalsByDay.get(selectedDay) ?? [] : [];
   const selReno = selectedDay ? renoByDay.get(selectedDay) ?? [] : [];
-
-  const phase = (day: string) =>
-    day < "2026-08-26"
-      ? "pre"
-      : day < "2026-08-30"
-        ? "build"
-        : day < "2026-09-05"
-          ? "event"
-          : "strike";
 
   return (
     <div className="space-y-4">
@@ -1179,7 +1247,7 @@ function ArrivalsTab({ rows }: { rows: ReportRow[] }) {
       </Card>
 
       {/* SAP pass board */}
-      <SapCard active={active} />
+      <SapCard active={active} cal={cal} />
 
       {/* Reno ride coordination */}
       <RidesCard active={active} />
@@ -1248,6 +1316,12 @@ export default function ReportsClient() {
   const [year, setYear] = useState<number | null>(null);
   const [years, setYears] = useState<number[]>([]);
   const [detailed, setDetailed] = useState(true);
+  const [season, setSeason] = useState<CampSeason>({
+    startDate: null,
+    endDate: null,
+    maxMembers: null,
+    sapQuota: {},
+  });
   const [seasonCutoffs, setSeasonCutoffs] = useState<Record<number, string | null>>({});
   const [switching, setSwitching] = useState(false);
   const [tab, setTab] = useState("roster");
@@ -1274,6 +1348,7 @@ export default function ReportsClient() {
       setYear(res.year);
       setYears(res.years);
       setDetailed(res.detailed);
+      setSeason(res.season);
       setSeasonCutoffs(res.seasonCutoffs);
       setIsSuperAdmin(res.isSuperAdmin);
       setIsAdmin(res.isAdmin);
@@ -1547,7 +1622,7 @@ export default function ReportsClient() {
           },
           {
             label: `${year} Campers`,
-            value: year === 2026 ? `${confirmed}/55` : confirmed,
+            value: season.maxMembers ? `${confirmed}/${season.maxMembers}` : confirmed,
             detail: `${withTicket} with ticket`,
             icon: CheckCircle2,
             color: "text-emerald-400",
@@ -1974,7 +2049,7 @@ export default function ReportsClient() {
               </CardContent>
             </Card>
           ) : (
-            <ArrivalsTab rows={rows} />
+            <ArrivalsTab rows={rows} season={season} />
           )}
         </TabsContent>
 
@@ -2129,7 +2204,7 @@ export default function ReportsClient() {
               Cancel {cancelTarget?.name}?
             </DialogTitle>
             <DialogDescription className="text-sand-400">
-              This marks their 2026 registration <strong>cancelled</strong>,
+              This marks their {year} registration <strong>cancelled</strong>,
               releases any reserved gear back into inventory, and voids their
               unpaid invoices. Money already paid is left alone — refund it
               manually in Stripe if needed.

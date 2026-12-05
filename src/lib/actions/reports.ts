@@ -97,6 +97,18 @@ export type ReportRow = {
   } | null;
 };
 
+/** Per-year settings from camp_years; nothing about a year lives in code. */
+export type CampSeason = {
+  /** Gate opens (camp_years.start_date). */
+  startDate: string | null;
+  /** Last day of strike (camp_years.end_date). */
+  endDate: string | null;
+  /** Camper cap (camp_years.max_members). */
+  maxMembers: number | null;
+  /** Setup Access Passes issued per build day, keyed by date. */
+  sapQuota: Record<string, number>;
+};
+
 export type CampReportResult =
   | { error: string }
   | {
@@ -108,6 +120,8 @@ export type CampReportResult =
       /** False for years that only have a roster (before the platform tracked
        *  dues, travel, gear and jobs). */
       detailed: boolean;
+      /** This camp year's dates, camper cap and early-entry pass allocation. */
+      season: CampSeason;
       /** Application cutoff by camp year, for sorting applications into seasons. */
       seasonCutoffs: Record<number, string | null>;
       /** Sees dues amounts/balances + can cancel registrations. */
@@ -165,7 +179,9 @@ export async function getCampReport(
 
   // Camp years that have a roster. The newest one is the default.
   const [{ data: campYears }, { data: regYears }] = await Promise.all([
-    admin.from("camp_years").select("id, year, start_date"),
+    admin
+      .from("camp_years")
+      .select("id, year, start_date, end_date, max_members, sap_quota"),
     admin.from("registrations").select("camp_year_id"),
   ]);
   const withRoster = new Set(
@@ -175,6 +191,9 @@ export async function getCampReport(
     id: string;
     year: number;
     start_date: string | null;
+    end_date: string | null;
+    max_members: number | null;
+    sap_quota: Record<string, number> | null;
   }[];
   const seasonCutoffs: Record<number, string | null> = {};
   for (const y of allYears) seasonCutoffs[y.year] = seasonCutoff(y.start_date);
@@ -187,7 +206,14 @@ export async function getCampReport(
     typeof requestedYear === "number" && years.includes(requestedYear)
       ? requestedYear
       : years[0];
-  const campYearId = allYears.find((y) => y.year === year)!.id;
+  const campYear = allYears.find((y) => y.year === year)!;
+  const campYearId = campYear.id;
+  const season: CampSeason = {
+    startDate: campYear.start_date,
+    endDate: campYear.end_date,
+    maxMembers: campYear.max_members,
+    sapQuota: campYear.sap_quota ?? {},
+  };
   const DUES_KIND = `dues_${year}`;
   const STORAGE_KIND = `storage_survey_${year}`;
   const EQUIPMENT_KIND = `equipment_${year}`;
@@ -523,6 +549,7 @@ export async function getCampReport(
     year,
     years,
     detailed,
+    season,
     seasonCutoffs,
     isSuperAdmin,
     isAdmin,
