@@ -451,9 +451,10 @@ export default function MembersPage() {
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(i * 0.03, 0.5) }}
+                className="h-full"
               >
                 <Card
-                  className={`glass-card border-0 h-[140px] cursor-pointer transition-colors hover:bg-pink-500/5 ${isAdmin && !member.is_active ? "opacity-60" : ""
+                  className={`glass-card border-0 h-full min-h-[140px] cursor-pointer transition-colors hover:bg-pink-500/5 ${isAdmin && !member.is_active ? "opacity-60" : ""
                     }`}
                   onClick={() => openMemberDetail(member)}
                 >
