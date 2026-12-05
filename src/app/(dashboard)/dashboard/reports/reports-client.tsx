@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { seasonYearFor } from "@/lib/season";
 import {
   Table,
   TableBody,
@@ -1242,8 +1243,14 @@ export default function ReportsClient() {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [rosterError, setRosterError] = useState<string | null>(null);
-  const [applications, setApplications] = useState<ApplicationRow[]>([]);
+  const [allApplications, setApplications] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [year, setYear] = useState<number | null>(null);
+  const [years, setYears] = useState<number[]>([]);
+  const [detailed, setDetailed] = useState(true);
+  const [burnEnds, setBurnEnds] = useState<Record<number, string | null>>({});
+  const [switching, setSwitching] = useState(false);
+  const [tab, setTab] = useState("roster");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<RosterFilter>("all");
   const [ticketFilter, setTicketFilter] = useState<TicketFilter>("any");
@@ -1256,19 +1263,39 @@ export default function ReportsClient() {
   const [cancelTarget, setCancelTarget] = useState<ReportRow | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
-  const loadRoster = useCallback(async () => {
-    const res = await getCampReport();
+  const loadRoster = useCallback(async (forYear?: number) => {
+    const res = await getCampReport(forYear);
     if ("error" in res) {
       setRosterError(res.error);
       setRows([]);
     } else {
       setRosterError(null);
       setRows(res.rows);
+      setYear(res.year);
+      setYears(res.years);
+      setDetailed(res.detailed);
+      setBurnEnds(res.burnEnds);
       setIsSuperAdmin(res.isSuperAdmin);
       setIsAdmin(res.isAdmin);
     }
     return res;
   }, []);
+
+  async function changeYear(next: number) {
+    if (next === year) return;
+    setSwitching(true);
+    // Filters and the open tab describe the year being left.
+    setTab("roster");
+    setSearch("");
+    setStatusFilter("all");
+    setTicketFilter("any");
+    setTravelFilter("any");
+    setJobsFilter("any");
+    setDatesFilter("any");
+    setDetailRow(null);
+    await loadRoster(next);
+    setSwitching(false);
+  }
 
   useEffect(() => {
     (async () => {
@@ -1305,7 +1332,7 @@ export default function ReportsClient() {
     );
     setCancelTarget(null);
     setDetailRow(null);
-    await loadRoster();
+    await loadRoster(year ?? undefined);
   }
 
   const filteredRows = rows.filter((r) => {
@@ -1352,6 +1379,23 @@ export default function ReportsClient() {
       const s = v == null ? "" : String(v);
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
+    if (!detailed) {
+      // Roster-only years: there is nothing else to export.
+      const lines = filteredRows.map((r) =>
+        [r.name, r.playaName, r.email].map(esc).join(",")
+      );
+      const blob = new Blob(
+        [["Name,Playa name,Email", ...lines].join("\n")],
+        { type: "text/csv;charset=utf-8" }
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `node-${year}-roster.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
     const header = [
       "Name", "Playa name", "Email", "Status", ...(isAdmin ? ["Dues"] : []), "Ticket", "Travel",
       "Arrival", "Departure", "Reno arrival", "Storage items", "Gear items",
@@ -1385,10 +1429,19 @@ export default function ReportsClient() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "node-2026-roster.csv";
+    a.download = `node-${year}-roster.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
+
+  // Applications count toward the camp year they were submitted for.
+  const applications =
+    year == null
+      ? []
+      : allApplications.filter(
+          (a) => seasonYearFor(a.created_at, burnEnds) === year
+        );
+  const showApplications = isAdmin && applications.length > 0;
 
   const filteredApplications = applications.filter((a) => {
     const matchesSearch =
@@ -1436,15 +1489,55 @@ export default function ReportsClient() {
   return (
     <div className="space-y-8">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-3xl font-bold text-sand-100">Reports</h1>
-        <p className="mt-1 text-sand-400">
-          NODE 2026 roster — tap anyone to see everything they&apos;ve told us.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold text-sand-100">Reports</h1>
+            <p className="mt-1 text-sand-400">
+              {detailed
+                ? `NODE ${year} roster. Tap anyone to see everything they've told us.`
+                : `NODE ${year} roster. Only the camper list was kept for this year.`}
+            </p>
+          </div>
+          {years.length > 1 && year != null && (
+            <Select
+              value={String(year)}
+              onValueChange={(v) => changeYear(Number(v))}
+              disabled={switching}
+            >
+              <SelectTrigger
+                aria-label="Camp year"
+                className="h-10 w-auto gap-2 border-amber/20 bg-blue-950/30 font-sans text-sm font-semibold tabular-nums text-sand-100"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {years.map((y) => (
+                  <SelectItem key={y} value={String(y)} className="tabular-nums">
+                    NODE {y}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
       </motion.div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
+      <div
+        className={`grid grid-cols-2 gap-4 lg:grid-cols-4 transition-opacity ${switching ? "opacity-50" : ""}`}
+        aria-busy={switching}
+      >
+        {(!detailed
+          ? [
+              {
+                label: `${year} Campers`,
+                value: confirmed,
+                detail: "on the roster",
+                icon: Users,
+                color: "text-pink-400",
+              },
+            ]
+          : [
           {
             label: "Nodes Registered",
             value: active.length,
@@ -1453,8 +1546,8 @@ export default function ReportsClient() {
             color: "text-pink-400",
           },
           {
-            label: "2026 Campers",
-            value: `${confirmed}/55`,
+            label: `${year} Campers`,
+            value: year === 2026 ? `${confirmed}/55` : confirmed,
             detail: `${withTicket} with ticket`,
             icon: CheckCircle2,
             color: "text-emerald-400",
@@ -1489,7 +1582,7 @@ export default function ReportsClient() {
                 icon: CalendarDays,
                 color: "text-golden",
               },
-        ].map((stat, i) => (
+        ]).map((stat, i) => (
           <motion.div
             key={stat.label}
             initial={{ opacity: 0, y: 20 }}
@@ -1514,7 +1607,7 @@ export default function ReportsClient() {
         ))}
       </div>
 
-      <Tabs defaultValue="roster">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="bg-blue-950/50 border border-amber/10">
           <TabsTrigger
             value="roster"
@@ -1522,13 +1615,15 @@ export default function ReportsClient() {
           >
             Roster
           </TabsTrigger>
-          <TabsTrigger
-            value="arrivals"
-            className="data-[state=active]:bg-amber/15 data-[state=active]:text-amber text-sand-400"
-          >
-            Arrivals<span className="hidden sm:inline">&nbsp;&amp; Departures</span>
-          </TabsTrigger>
-          {isAdmin && (
+          {detailed && (
+            <TabsTrigger
+              value="arrivals"
+              className="data-[state=active]:bg-amber/15 data-[state=active]:text-amber text-sand-400"
+            >
+              Arrivals<span className="hidden sm:inline">&nbsp;&amp; Departures</span>
+            </TabsTrigger>
+          )}
+          {showApplications && (
             <TabsTrigger
               value="applications"
               className="data-[state=active]:bg-amber/15 data-[state=active]:text-amber text-sand-400"
@@ -1548,6 +1643,64 @@ export default function ReportsClient() {
                   : rosterError}
               </CardContent>
             </Card>
+          ) : !detailed ? (
+            <>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-sand-500" />
+                  <Input
+                    placeholder="Search by name, playa name, or email…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-9 bg-blue-950/30 border-amber/10 text-sand-200 placeholder:text-sand-500"
+                  />
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-xs text-sand-400 hover:text-sand-200"
+                  onClick={exportCsv}
+                >
+                  <Download className="mr-1.5 h-3.5 w-3.5" />
+                  Export CSV ({filteredRows.length})
+                </Button>
+              </div>
+              {filteredRows.length === 0 ? (
+                <Card className="glass-card border-0">
+                  <CardContent className="py-10 text-center text-sand-500">
+                    No one matches that search.
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="glass-card border-0 overflow-hidden">
+                  <ul className="divide-y divide-amber/10">
+                    {filteredRows.map((r) => (
+                      <li
+                        key={r.registrationId}
+                        className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3"
+                      >
+                        <span className="font-medium text-sand-100">
+                          {r.name}
+                        </span>
+                        {r.playaName ? (
+                          <span className="text-xs text-sand-400">
+                            “{r.playaName}”
+                          </span>
+                        ) : null}
+                        {r.email ? (
+                          <span className="ml-auto truncate text-sm text-sand-400">
+                            {r.email}
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+              <p className="text-xs text-sand-500">
+                Showing {filteredRows.length} of {rows.length} campers
+              </p>
+            </>
           ) : (
             <>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -1655,7 +1808,7 @@ export default function ReportsClient() {
                 <Card className="glass-card border-0">
                   <CardContent className="py-10 text-center text-sand-500">
                     {rows.length === 0
-                      ? "No registrations for 2026 yet."
+                      ? `No registrations for ${year} yet.`
                       : "No results match your filters."}
                   </CardContent>
                 </Card>

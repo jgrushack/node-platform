@@ -1,5 +1,6 @@
 "use server";
 
+import { seasonYearFor, previousBurnEnd, type BurnEnds } from "@/lib/season";
 import { randomUUID } from "crypto";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -69,6 +70,18 @@ async function requireAdmin() {
   }
 
   return { error: null, supabase, user };
+}
+
+/** Burn end dates by year, for sorting applications into seasons. */
+async function loadBurnEnds(
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<BurnEnds> {
+  const { data } = await supabase.from("camp_years").select("year, end_date");
+  const ends: BurnEnds = {};
+  for (const row of (data ?? []) as { year: number; end_date: string | null }[]) {
+    ends[row.year] = row.end_date;
+  }
+  return ends;
 }
 
 async function requireSuperAdmin() {
@@ -381,6 +394,8 @@ export async function getApplicationsWithVotes(): Promise<
     return { error: "Failed to load votes." };
   }
 
+  const burnEnds = await loadBurnEnds(supabase);
+
   // Group votes by application_id
   const votesByApp = new Map<string, ApplicationVote[]>();
   for (const vote of (votes ?? [])) {
@@ -402,6 +417,7 @@ export async function getApplicationsWithVotes(): Promise<
 
     return {
       ...(app as ApplicationRow),
+      season: seasonYearFor(app.created_at, burnEnds),
       votes: appVotes,
       vote_summary: summary,
       current_user_vote: currentUserVote,
@@ -836,16 +852,23 @@ export async function getApplicationSummary(): Promise<
 
   const adminClient = createAdminClient();
 
-  // Count applications by status
+  // Count this season's applications by status. Everything submitted up to
+  // the end of the last burn belongs to the archive.
+  const burnEnds = await loadBurnEnds(supabase);
+  const today = new Date().toISOString();
+  const seasonStart = `${previousBurnEnd(seasonYearFor(today, burnEnds), burnEnds)}T23:59:59.999Z`;
+
   const { count: pendingCount } = await adminClient
     .from("applications")
     .select("*", { count: "exact", head: true })
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .gt("created_at", seasonStart);
 
   const { count: approvedCount } = await adminClient
     .from("applications")
     .select("*", { count: "exact", head: true })
-    .eq("status", "approved");
+    .eq("status", "approved")
+    .gt("created_at", seasonStart);
 
   // Count confirmed registrations for 2026
   const { data: campYear } = await supabase

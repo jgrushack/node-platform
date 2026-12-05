@@ -97,12 +97,23 @@ const statusFilters = [
 ] as const;
 
 export function ApplicationReview({
-  applications,
+  applications: allApplications,
   userRole,
+  currentSeason,
 }: {
   applications: ApplicationWithVotes[];
   userRole: string;
+  /** Applications for earlier camp years live in the archive. */
+  currentSeason: number;
 }) {
+  const [view, setView] = useState<"current" | "archive">("current");
+  const currentCount = allApplications.filter(
+    (a) => a.season >= currentSeason
+  ).length;
+  const archiveCount = allApplications.length - currentCount;
+  const applications = allApplications.filter((a) =>
+    view === "current" ? a.season >= currentSeason : a.season < currentSeason
+  );
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -113,7 +124,7 @@ export function ApplicationReview({
   // in the committee chat and survives a refresh.
   const selectedId = searchParams.get("app");
   const selected = selectedId
-    ? applications.find((a) => a.id === selectedId) ?? null
+    ? allApplications.find((a) => a.id === selectedId) ?? null
     : null;
 
   const needle = query.trim().toLowerCase();
@@ -134,7 +145,10 @@ export function ApplicationReview({
     // everything if the open application isn't in the current filter.
     const queue = filtered.some((a) => a.id === selected.id)
       ? filtered
-      : applications;
+      : allApplications.filter(
+          (a) =>
+            (a.season >= currentSeason) === (selected.season >= currentSeason)
+        );
     const index = queue.findIndex((a) => a.id === selected.id);
     const prevApp = index > 0 ? queue[index - 1] : null;
     const nextApp = index < queue.length - 1 ? queue[index + 1] : null;
@@ -164,6 +178,37 @@ export function ApplicationReview({
           been deleted.
         </p>
       )}
+
+      {/* This season vs. everything from before the last burn */}
+      <div
+        role="group"
+        aria-label="Season"
+        className="inline-flex rounded-full border border-pink-500/20 p-0.5"
+      >
+        {(
+          [
+            ["current", `NODE ${currentSeason}`, currentCount],
+            ["archive", "Archive", archiveCount],
+          ] as const
+        ).map(([key, label, count]) => (
+          <button
+            key={key}
+            onClick={() => {
+              setView(key);
+              setFilter("all");
+            }}
+            aria-pressed={view === key}
+            className={`min-h-9 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              view === key
+                ? "bg-pink-600 text-white"
+                : "text-sand-300 hover:text-sand-100"
+            }`}
+          >
+            {label}
+            <span className="ml-1.5 tabular-nums opacity-80">{count}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Filter tabs */}
@@ -232,7 +277,9 @@ export function ApplicationReview({
                   className="py-12 text-center text-sand-300"
                 >
                   {applications.length === 0
-                    ? "No applications yet. They'll show up here as people apply."
+                    ? view === "archive"
+                      ? "Nothing archived yet. Each season's applications move here after the burn."
+                      : `No applications for NODE ${currentSeason} yet. Last season's are in the archive.`
                     : needle
                       ? `Nothing matches "${query.trim()}". Try a different name or clear the search.`
                       : `No ${statusLabels[filter as ApplicationWithVotes["status"]].toLowerCase()} applications right now.`}

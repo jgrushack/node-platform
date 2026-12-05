@@ -20,3 +20,24 @@ export const SEASON = {
 } as const;
 
 export const SEASON_TITLE = `NODE ${SEASON.year}`;
+
+/** Burn end dates by year (camp_years.end_date). Missing years fall back to Sep 10. */
+export type BurnEnds = Record<number, string | null | undefined>;
+
+const burnEnd = (year: number, ends: BurnEnds) => ends[year] ?? `${year}-09-10`;
+
+/**
+ * Which camp year something dated `iso` belongs to. Anything after a year's
+ * burn has ended counts toward the next year, so last season's applications
+ * archive themselves the day after the burn.
+ */
+export function seasonYearFor(iso: string, ends: BurnEnds = {}): number {
+  const day = iso.slice(0, 10);
+  const year = Number(day.slice(0, 4));
+  return day > burnEnd(year, ends) ? year + 1 : year;
+}
+
+/** Last day that still counts toward the season before `season`. */
+export function previousBurnEnd(season: number, ends: BurnEnds = {}): string {
+  return burnEnd(season - 1, ends);
+}

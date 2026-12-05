@@ -5,7 +5,7 @@ import {
   getMyCommitteeRequest,
 } from "@/lib/actions/applications";
 import { ApplicationReview } from "./application-review";
-import { SEASON_TITLE } from "@/lib/season";
+import { SEASON_TITLE, seasonYearFor } from "@/lib/season";
 import { ApplicationSummary } from "./application-summary";
 
 export default async function DashboardApplicationsPage() {
@@ -58,7 +58,14 @@ export default async function DashboardApplicationsPage() {
     );
   }
 
-  const pendingCount = result.filter((a) => a.status === "pending").length;
+  // Applications from before the last burn ended are archived automatically.
+  const currentSeason = result.reduce(
+    (latest, a) => Math.max(latest, a.season),
+    seasonYearFor(new Date().toISOString())
+  );
+  const pendingCount = result.filter(
+    (a) => a.status === "pending" && a.season === currentSeason
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -74,7 +81,11 @@ export default async function DashboardApplicationsPage() {
         </p>
       </div>
 
-      <ApplicationReview applications={result} userRole={profile!.role} />
+      <ApplicationReview
+        applications={result}
+        userRole={profile!.role}
+        currentSeason={currentSeason}
+      />
     </div>
   );
 }

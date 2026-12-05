@@ -80,6 +80,8 @@ export interface VoteSummary {
 }
 
 export interface ApplicationWithVotes extends ApplicationRow {
+  /** Camp year this application counts toward (see seasonYearFor). */
+  season: number;
   votes: ApplicationVote[];
   vote_summary: VoteSummary;
   current_user_vote: VoteValue | null;

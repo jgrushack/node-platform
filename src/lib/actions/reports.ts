@@ -4,16 +4,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const YEAR = 2026;
-const DUES_KIND = "dues_2026";
-const STORAGE_KIND = "storage_survey_2026";
-const EQUIPMENT_KIND = "equipment_2026";
-
 type Admin = ReturnType<typeof createAdminClient>;
 
-/** Any signed-in member with a profile; returns the service-role client, camp year, and role. */
+/** Any signed-in member with a profile; returns the service-role client and role. */
 async function requireMember(): Promise<
-  { admin: Admin; campYearId: string; role: string } | { error: string }
+  { admin: Admin; role: string } | { error: string }
 > {
   const supabase = await createClient();
   const {
@@ -26,19 +21,12 @@ async function requireMember(): Promise<
     .eq("id", user.id)
     .single();
   if (!me) return { error: "Not authorized" };
-  const admin = createAdminClient();
-  const { data: campYear } = await admin
-    .from("camp_years")
-    .select("id")
-    .eq("year", YEAR)
-    .single();
-  if (!campYear) return { error: "No 2026 camp year configured." };
-  return { admin, campYearId: campYear.id, role: me.role };
+  return { admin: createAdminClient(), role: me.role };
 }
 
-/** Admin/super-admin gate; returns the service-role client, camp year, and role. */
+/** Admin/super-admin gate; returns the service-role client and role. */
 async function requireAdmin(): Promise<
-  { admin: Admin; campYearId: string; role: string } | { error: string }
+  { admin: Admin; role: string } | { error: string }
 > {
   const ctx = await requireMember();
   if ("error" in ctx) return ctx;
@@ -112,6 +100,15 @@ export type CampReportResult =
   | { error: string }
   | {
       rows: ReportRow[];
+      /** The camp year these rows are for. */
+      year: number;
+      /** Every camp year that has a roster, newest first. */
+      years: number[];
+      /** False for years that only have a roster (before the platform tracked
+       *  dues, travel, gear and jobs). */
+      detailed: boolean;
+      /** Burn end dates by year, for sorting applications into seasons. */
+      burnEnds: Record<number, string | null>;
       /** Sees dues amounts/balances + can cancel registrations. */
       isSuperAdmin: boolean;
       /** Sees dues paid/partial/unpaid status, applications, emergency contacts. */
@@ -156,12 +153,43 @@ function parseStorageItems(notes: string | null): StorageItemLine[] {
  *  it — travel/arrival/rides coordination is camp-wide — but money (dues/
  *  balances) is super-admin only, and dues status, application answers,
  *  emergency contacts and cancelled registrations are admin only. */
-export async function getCampReport(): Promise<CampReportResult> {
+export async function getCampReport(
+  requestedYear?: number
+): Promise<CampReportResult> {
   const ctx = await requireMember();
   if ("error" in ctx) return ctx;
-  const { admin, campYearId, role } = ctx;
+  const { admin, role } = ctx;
   const isSuperAdmin = role === "super_admin";
   const isAdmin = isSuperAdmin || role === "admin";
+
+  // Camp years that have a roster. The newest one is the default.
+  const [{ data: campYears }, { data: regYears }] = await Promise.all([
+    admin.from("camp_years").select("id, year, end_date"),
+    admin.from("registrations").select("camp_year_id"),
+  ]);
+  const withRoster = new Set(
+    ((regYears ?? []) as { camp_year_id: string }[]).map((r) => r.camp_year_id)
+  );
+  const allYears = (campYears ?? []) as {
+    id: string;
+    year: number;
+    end_date: string | null;
+  }[];
+  const burnEnds: Record<number, string | null> = {};
+  for (const y of allYears) burnEnds[y.year] = y.end_date;
+  const years = allYears
+    .filter((y) => withRoster.has(y.id))
+    .map((y) => y.year)
+    .sort((a, b) => b - a);
+  if (years.length === 0) return { error: "No camp rosters yet." };
+  const year =
+    typeof requestedYear === "number" && years.includes(requestedYear)
+      ? requestedYear
+      : years[0];
+  const campYearId = allYears.find((y) => y.year === year)!.id;
+  const DUES_KIND = `dues_${year}`;
+  const STORAGE_KIND = `storage_survey_${year}`;
+  const EQUIPMENT_KIND = `equipment_${year}`;
 
   const [regsRes, invRes, resvRes, itemsRes, signupsRes] = await Promise.all([
     admin
@@ -344,12 +372,14 @@ export async function getCampReport(): Promise<CampReportResult> {
       .from("job_shifts")
       .select("id, definition_id, shift_date, start_time")
       .in("id", shiftIds);
-    const shiftRows = (shifts ?? []) as {
-      id: string;
-      definition_id: string;
-      shift_date: string;
-      start_time: string;
-    }[];
+    const shiftRows = (
+      (shifts ?? []) as {
+        id: string;
+        definition_id: string;
+        shift_date: string;
+        start_time: string;
+      }[]
+    ).filter((s) => (s.shift_date ?? "").startsWith(String(year)));
     const defIds = Array.from(new Set(shiftRows.map((s) => s.definition_id)));
     const defById = new Map<string, { title: string; points: number }>();
     if (defIds.length > 0) {
@@ -482,7 +512,20 @@ export async function getCampReport(): Promise<CampReportResult> {
     }
   }
 
-  return { rows: visible, isSuperAdmin, isAdmin };
+  // Earlier years were imported as rosters only: no dues, travel or gear.
+  const detailed =
+    (invRes.data ?? []).length > 0 ||
+    registrations.some((r) => r.arrival_date || r.has_ticket);
+
+  return {
+    rows: visible,
+    year,
+    years,
+    detailed,
+    burnEnds,
+    isSuperAdmin,
+    isAdmin,
+  };
 }
 
 export type CancelRegistrationResult =
