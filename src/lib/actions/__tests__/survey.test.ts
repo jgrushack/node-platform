@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { submitSurvey, getMySurvey, getSurveyResults } from "../survey";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -97,7 +97,16 @@ const good = {
   anonymous: false,
 };
 
+// The survey only accepts answers between gate day and SURVEY_CLOSED_AT
+// (2026-09-30). Pin the clock inside that window so these tests don't start
+// failing once the real date passes it.
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-09-01T12:00:00Z"));
   vi.clearAllMocks();
 });
 
@@ -223,9 +232,11 @@ describe("getSurveyResults", () => {
     }));
   }
 
-  it("refuses non-admins", async () => {
+  it("refuses non-admins while the survey is still open", async () => {
     setup({ role: "member" });
-    expect(await getSurveyResults()).toEqual({ error: "Not authorized" });
+    expect(await getSurveyResults()).toEqual({
+      error: "Results open once the survey closes.",
+    });
   });
 
   it("strips person-naming answers and keeps the pool locked under the threshold", async () => {
