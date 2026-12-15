@@ -79,8 +79,10 @@ export async function getOnboardingStatus(): Promise<
     }
   }
 
-  // Step 1: Has the user responded to the 2026 question?
-  const step1Complete =
+  // Step 1 was the 2026 attending question. 2026 responses are closed
+  // (respondToNodeYearExtended refuses them), so it never blocks anyone now.
+  const step1Complete = true;
+  const answered2026 =
     registrationStatus === "confirmed" || registrationStatus === "cancelled";
   const attending = registrationStatus === "confirmed";
   const isActive = profile.is_active !== false; // default true
@@ -96,7 +98,7 @@ export async function getOnboardingStatus(): Promise<
   const step2Complete = missingFields.length === 0;
 
   // Step 3: Prebuild RSVP — visible only if attending or active member
-  const step3Visible = attending || (step1Complete && !attending && isActive);
+  const step3Visible = attending || (answered2026 && !attending && isActive);
   const step3Complete = step3Visible ? prebuildResponse !== null : true;
 
   const allComplete = step1Complete && step2Complete && step3Complete;
@@ -105,7 +107,7 @@ export async function getOnboardingStatus(): Promise<
     data: {
       step1: {
         complete: step1Complete,
-        attending: step1Complete ? attending : null,
+        attending: answered2026 ? attending : null,
         isActive,
         registrationStatus,
       },

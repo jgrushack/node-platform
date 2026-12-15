@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-const yesNoSchema = z.enum(["yes", "no"]);
 const prebuildSchema = z.enum(["yes", "no", "maybe"]);
 
 // Transport options for the Road to 2026 checklist. Legacy 'yes'/'need_ride'
@@ -29,60 +28,14 @@ const arrivalDateSchema = z
   .nullable();
 
 
+// 2026 attendance is settled: members can no longer change it themselves.
+// Admins change it from Reports. The database refuses it too (migration 00074).
+// Kept, with its signature, so the onboarding checklist still compiles.
 export async function respondToNodeYearExtended(
-  response: "yes" | "no",
-  stayActive?: boolean
-) {
-  const parsed = yesNoSchema.safeParse(response);
-  if (!parsed.success) return { error: "Invalid response." };
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { error: "Not authenticated" };
-  }
-
-  const { data: campYear } = await supabase
-    .from("camp_years")
-    .select("id")
-    .eq("year", 2026)
-    .single();
-
-  if (!campYear) {
-    return { error: "No camp year found for 2026" };
-  }
-
-  const status = response === "yes" ? "confirmed" : "cancelled";
-
-  const { error } = await supabase.from("registrations").upsert(
-    {
-      profile_id: user.id,
-      camp_year_id: campYear.id,
-      status,
-    },
-    { onConflict: "profile_id,camp_year_id" }
-  );
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  // If declining, handle active member preference
-  if (response === "no" && stayActive === false) {
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ is_active: false })
-      .eq("id", user.id);
-
-    if (profileError) {
-      return { error: profileError.message };
-    }
-  }
-
-  return { success: true, status, isActive: stayActive !== false };
+  _response: "yes" | "no",
+  _stayActive?: boolean
+): Promise<{ error: string } | { success: true; status: string; isActive: boolean }> {
+  return { error: "2026 responses are closed. Ask an admin if your status is wrong." };
 }
 
 export async function respondToPrebuild(
