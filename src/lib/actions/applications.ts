@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rememberApplication, ownsApplication } from "@/lib/applications/draft-cookie";
 import {
   applicationSchema,
   type ApplicationFormData,
@@ -173,7 +174,9 @@ export async function createDraftApplication(
 
   const fields = applicationFields(parsed.data);
 
-  if (existing?.id) {
+  // Reuse it only if this browser started it: otherwise anyone who knows an
+  // applicant's email could take over their in-progress application.
+  if (existing?.id && (await ownsApplication(existing.id))) {
     const { error: updateError } = await adminClient
       .from("applications")
       .update(fields)
@@ -197,6 +200,7 @@ export async function createDraftApplication(
     console.error("[createDraftApplication] insert", error);
     return { error: "Failed to save draft. Please try again." };
   }
+  await rememberApplication(id);
   return { id };
 }
 
@@ -204,6 +208,16 @@ export async function createDraftApplication(
 // Idempotent: safe to call multiple times (e.g. if the user clicks submit
 // twice or comes back after a retry).
 export async function finalizeApplication(
+  applicationId: string,
+  data: ApplicationFormData
+): Promise<{ id: string } | { error: string }> {
+  if (!(await ownsApplication(applicationId))) {
+    return { error: "This application can't be changed from this browser." };
+  }
+  return finalizeOwnedApplication(applicationId, data);
+}
+
+async function finalizeOwnedApplication(
   applicationId: string,
   data: ApplicationFormData
 ): Promise<{ id: string } | { error: string }> {
@@ -216,7 +230,8 @@ export async function finalizeApplication(
   const { error: updateError } = await adminClient
     .from("applications")
     .update(applicationFields(parsed.data))
-    .eq("id", applicationId);
+    .eq("id", applicationId)
+    .eq("status", "pending"); // never rewrite a reviewed application
   if (updateError) {
     console.error("[finalizeApplication]", updateError);
     return { error: "Failed to submit application. Please try again." };
@@ -243,7 +258,7 @@ export async function submitApplication(
 ): Promise<{ id: string } | { error: string }> {
   const draft = await createDraftApplication(data);
   if ("error" in draft) return draft;
-  return finalizeApplication(draft.id, data);
+  return finalizeOwnedApplication(draft.id, data);
 }
 
 // Returns the resumable upload path for a given application. The browser
@@ -263,11 +278,16 @@ export async function prepareVideoUpload(
     return { error: "Only MP4, WebM, MOV, and AVI video files are allowed." };
   }
 
+  if (!(await ownsApplication(applicationId))) {
+    return { error: "Application not found." };
+  }
+
   const adminClient = createAdminClient();
   const { data: app, error: appError } = await adminClient
     .from("applications")
     .select("id")
     .eq("id", applicationId)
+    .eq("status", "pending")
     .maybeSingle();
   if (appError || !app) {
     return { error: "Application not found." };
@@ -291,6 +311,9 @@ export async function linkApplicationVideo(
   applicationId: string,
   path: string
 ): Promise<{ success: true } | { error: string }> {
+  if (!(await ownsApplication(applicationId))) {
+    return { error: "Application not found." };
+  }
   if (!path.startsWith(`${applicationId}/`)) {
     return { error: "Invalid video path." };
   }

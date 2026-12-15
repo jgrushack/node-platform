@@ -4,6 +4,7 @@ import { getConnectionStatus } from "@/lib/google/calendar";
 import { CalendarClient } from "./calendar-client";
 import type { CalendarDayEvent } from "@/lib/types/event";
 import { bmCalendarEvents } from "@/lib/data/bm-calendar";
+import { calendarFeedToken } from "@/lib/calendar/feed-token";
 
 export default async function CalendarPage() {
   const [eventsResult, role, userId] = await Promise.all([
@@ -59,6 +60,7 @@ export default async function CalendarPage() {
       userId={userId ?? ""}
       calendarConnected={connStatus.connected}
       connectedEmail={connStatus.accountEmail}
+      feedToken={userId ? calendarFeedToken() : ""}
     />
   );
 }

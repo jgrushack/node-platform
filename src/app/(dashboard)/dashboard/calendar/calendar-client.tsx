@@ -70,6 +70,8 @@ interface CalendarClientProps {
   userRole: string;
   calendarConnected: boolean;
   connectedEmail: string | null;
+  /** Secret for the subscribe feed URL (see lib/calendar/feed-token). */
+  feedToken: string;
 }
 
 function rsvpStatusLabel(status: string): string {
@@ -87,6 +89,7 @@ export function CalendarClient({
   userId,
   calendarConnected,
   connectedEmail,
+  feedToken,
 }: CalendarClientProps) {
   const [events, setEvents] = useState(initialEvents);
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -104,9 +107,10 @@ export function CalendarClient({
   const [webcalUrl, setWebcalUrl] = useState("");
   useEffect(() => {
     const origin = window.location.origin;
-    setFeedUrl(`${origin}/api/calendar.ics`);
-    setWebcalUrl(`${origin.replace(/^https?:/, "webcal:")}/api/calendar.ics`);
-  }, []);
+    const path = `/api/calendar.ics?token=${encodeURIComponent(feedToken)}`;
+    setFeedUrl(`${origin}${path}`);
+    setWebcalUrl(`${origin.replace(/^https?:/, "webcal:")}${path}`);
+  }, [feedToken]);
 
   async function copyFeedUrl() {
     try {

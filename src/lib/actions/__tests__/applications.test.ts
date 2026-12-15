@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     submitApplication,
+    finalizeApplication,
     prepareVideoUpload,
     linkApplicationVideo,
 } from '../applications';
+import { ownsApplication } from '@/lib/applications/draft-cookie';
 import type { ApplicationFormData } from '@/lib/types/application';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -24,6 +26,13 @@ vi.mock('@/lib/google-sheets', () => ({
 
 vi.mock('@/lib/supabase/admin', () => ({
     createAdminClient: vi.fn(),
+}));
+
+// The browser that started an application holds a signed cookie for it.
+// Default: the caller owns the application; tests below flip it.
+vi.mock('@/lib/applications/draft-cookie', () => ({
+    rememberApplication: vi.fn().mockResolvedValue(undefined),
+    ownsApplication: vi.fn().mockResolvedValue(true),
 }));
 
 describe('applications server actions', () => {
@@ -82,8 +91,12 @@ describe('applications server actions', () => {
         // After select/eq chain for update, terminal .eq resolves
         dedupeLookup.eq.mockImplementation(function impl() {
             // when called as the terminal of .update().eq() → return resolved value
+            // (finalize adds a second .eq("status", "pending"), so the result
+            // is awaitable and chainable)
             if (dedupeLookup.update.mock.calls.length > 0) {
-                return Promise.resolve({ error: null });
+                return Object.assign(Promise.resolve({ error: null }), {
+                    eq: vi.fn(() => Promise.resolve({ error: null })),
+                });
             }
             return dedupeLookup;
         });
@@ -274,6 +287,43 @@ describe('applications server actions', () => {
                 video_size_bytes: 12345,
                 video_content_type: 'video/mp4',
             });
+        });
+    });
+
+    describe('ownership', () => {
+        const data = {
+            firstName: 'Jane',
+            lastName: 'Doe',
+            email: 'jane@example.com',
+            yearsAttended: '1-2',
+        } as unknown as ApplicationFormData;
+
+        beforeEach(() => {
+            vi.mocked(ownsApplication).mockResolvedValue(false);
+        });
+
+        it('does not hand out someone else\'s pending application for the same email', async () => {
+            dedupeLookup.maybeSingle.mockResolvedValueOnce({ data: { id: 'their-id' } });
+            const res = await submitApplication(data);
+            expect(res).not.toEqual({ id: 'their-id' });
+            // A new row is inserted instead, and their row is never written to.
+            expect(mockSupabase.insert).toHaveBeenCalled();
+            expect(dedupeLookup.eq).not.toHaveBeenCalledWith('id', 'their-id');
+        });
+
+        it('refuses to finalize an application this browser did not start', async () => {
+            const res = await finalizeApplication('their-id', data);
+            expect(res).toEqual({ error: "This application can't be changed from this browser." });
+        });
+
+        it('refuses a video upload for an application this browser did not start', async () => {
+            const res = await prepareVideoUpload('their-id', 'v.mp4', 1000, 'video/mp4');
+            expect(res).toEqual({ error: 'Application not found.' });
+        });
+
+        it('refuses to link a video to an application this browser did not start', async () => {
+            const res = await linkApplicationVideo('their-id', 'their-id/v.mp4');
+            expect(res).toEqual({ error: 'Application not found.' });
         });
     });
 });
