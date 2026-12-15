@@ -18,6 +18,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"password" | "magic">("magic");
   const [magicSent, setMagicSent] = useState(false);
+  const [code, setCode] = useState("");
   const [inApp, setInApp] = useState(false);
   const searchParams = useSearchParams();
 
@@ -87,6 +88,29 @@ export default function LoginPage() {
     }
   }
 
+  // The email carries a one-time code as well as the link. Typing the code
+  // works in any browser or app, so it doesn't depend on opening the link in
+  // the same browser that asked for it.
+  async function handleCode(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    const supabase = createClient();
+    const { error } = await supabase.auth.verifyOtp({
+      email,
+      token: code.trim(),
+      type: "email",
+    });
+    if (error) {
+      setLoading(false);
+      setError("That code didn't work. Check it, or request a new email.");
+    } else {
+      // The callback sets up the profile on a first sign-in, as for a link.
+      window.location.href = "/auth/callback";
+    }
+  }
+
   if (magicSent) {
     return (
       <div className="space-y-6 text-center">
@@ -97,21 +121,53 @@ export default function LoginPage() {
           </h1>
           <p className="mt-2 text-sm text-sand-300">
             If <span className="font-medium text-sand-100">{email}</span>{" "}
-            belongs to a NODE member, a sign-in link is on its way.
+            belongs to a NODE member, a sign-in email is on its way.
             <br />
-            Open it in this same browser.
+            Type the code from it below, or open its link in this same browser.
           </p>
           <p className="mt-3 text-xs text-sand-400">
             Nothing after a few minutes? Check the address for typos (dots
             count), or ask an admin which email you&apos;re signed up with.
           </p>
         </div>
+        <form onSubmit={handleCode} className="space-y-3 text-left">
+          {error && (
+            <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+              {error}
+            </div>
+          )}
+          <Label htmlFor="code" className="text-sand-200">
+            Code from the email
+          </Label>
+          <Input
+            id="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6,10}"
+            maxLength={10}
+            placeholder="123456"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            className="text-center tracking-[0.3em]"
+            required
+          />
+          <Button
+            type="submit"
+            disabled={loading || code.length < 6}
+            className="w-full rounded-full bg-pink-600 font-semibold text-white hover:bg-pink-700 glow-pink"
+          >
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {loading ? "Signing in..." : "Sign In"}
+          </Button>
+        </form>
         <Button
           variant="ghost"
           className="text-sand-400 hover:text-sand-200"
           onClick={() => {
             setMagicSent(false);
             setEmail("");
+            setCode("");
+            setError("");
           }}
         >
           Use a different email

@@ -12,10 +12,15 @@ export async function GET(request: Request) {
   // Validate redirect target to prevent open redirect attacks
   const next = ALLOWED_REDIRECTS.includes(rawNext) ? rawNext : "/dashboard";
 
-  if (code) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+  const supabase = await createClient();
+  // A magic link arrives with ?code=. A sign-in by typed code (login page)
+  // arrives already signed in, with no code, and only needs the profile step.
+  const signedIn = code
+    ? !(await supabase.auth.exchangeCodeForSession(code)).error
+    : !!(await supabase.auth.getUser()).data.user;
+
+  if (signedIn) {
+    {
       // Check if user has a profile — if not, try to create one from an approved application
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
