@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, Lock, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { isUnknownAddress } from "@/lib/auth-errors";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -33,7 +34,12 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (searchParams.get("error") === "link_expired") {
-      setError("Your magic link has expired. Please request a new one.");
+      // The callback lands here when the code exchange fails. That is usually
+      // not expiry: the link was opened in a different browser from the one
+      // that asked for it (e.g. tapped inside the Gmail app), or opened twice.
+      setError(
+        "That sign-in link didn't work. Request a new one, then open it in this same browser."
+      );
     }
   }, [searchParams]);
 
@@ -65,10 +71,16 @@ export default function LoginPage() {
       email,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // Accounts are created when an application is approved
+        // (lib/actions/applications.ts) or by an admin invite. Signing in
+        // must never create one: a typo used to make a stray empty account.
+        shouldCreateUser: false,
       },
     });
     setLoading(false);
-    if (error) {
+    // An unknown address comes back as otp_disabled. Show the same screen as
+    // for a member, so this box can't be used to test who is a member.
+    if (error && !isUnknownAddress(error)) {
       setError(error.message);
     } else {
       setMagicSent(true);
@@ -84,10 +96,14 @@ export default function LoginPage() {
             Check your email
           </h1>
           <p className="mt-2 text-sm text-sand-300">
-            We sent a magic link to{" "}
-            <span className="font-medium text-sand-100">{email}</span>.
+            If <span className="font-medium text-sand-100">{email}</span>{" "}
+            belongs to a NODE member, a sign-in link is on its way.
             <br />
-            Click the link to sign in.
+            Open it in this same browser.
+          </p>
+          <p className="mt-3 text-xs text-sand-400">
+            Nothing after a few minutes? Check the address for typos (dots
+            count), or ask an admin which email you&apos;re signed up with.
           </p>
         </div>
         <Button
