@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Mail, Lock, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isUnknownAddress } from "@/lib/auth-errors";
+import { createLinkSender } from "@/lib/supabase/link-sender";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -33,16 +34,17 @@ export default function LoginPage() {
     });
   }, []);
 
-  useEffect(() => {
-    if (searchParams.get("error") === "link_expired") {
-      // The callback lands here when the code exchange fails. That is usually
-      // not expiry: the link was opened in a different browser from the one
-      // that asked for it (e.g. tapped inside the Gmail app), or opened twice.
-      setError(
-        "That sign-in link didn't work. Request a new one, then open it in this same browser."
-      );
-    }
-  }, [searchParams]);
+  // The callback sends people here when a link fails. That is usually not
+  // expiry: the link was opened in a different browser from the one that
+  // asked for it, or opened twice. Shown until something else sets an error.
+  const linkError = searchParams.get("error");
+  const shownError =
+    error ||
+    (linkError === "link_expired"
+      ? "That sign-in link didn't work. Request a new one, or use the code from the email."
+      : linkError === "not_member"
+        ? "That email isn't set up as a NODE member. If you think it should be, ask an admin."
+        : "");
 
   async function handlePasswordLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -67,8 +69,8 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
+    // Not the normal client: its links only work in the browser that asked.
+    const { error } = await createLinkSender().auth.signInWithOtp({
       email,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
@@ -123,7 +125,7 @@ export default function LoginPage() {
             If <span className="font-medium text-sand-100">{email}</span>{" "}
             belongs to a NODE member, a sign-in email is on its way.
             <br />
-            Type the code from it below, or open its link in this same browser.
+            Open its link, or type the code from it below.
           </p>
           <p className="mt-3 text-xs text-sand-400">
             Nothing after a few minutes? Check the address for typos (dots
@@ -186,9 +188,9 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-sand-300">Sign in to your account</p>
       </div>
 
-      {error && (
+      {shownError && (
         <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
+          {shownError}
         </div>
       )}
 

@@ -20,7 +20,6 @@ export async function GET(request: Request) {
     : !!(await supabase.auth.getUser()).data.user;
 
   if (signedIn) {
-    {
       // Check if user has a profile — if not, try to create one from an approved application
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -62,24 +61,31 @@ export async function GET(request: Request) {
             console.error("[auth/callback] Profile creation error:", e);
           }
 
-          // Always guarantee a profile row exists — the auto-profile trigger was
-          // removed (00028), so a login with no approved application would leave
-          // the user profile-less, which FK-fails invoice inserts (dues/storage).
-          // ON CONFLICT DO NOTHING, so it won't clobber a just-seeded profile.
-          const { error: ensureErr } = await adminClient
+          // Members get a profile when their application is approved (or
+          // above, from an approved application). Anyone still without one
+          // isn't a member: an account left over from when the login page
+          // could create accounts. Sign them out rather than make a profile,
+          // which used to make them a member by default.
+          const { data: seeded } = await adminClient
             .from("profiles")
-            .upsert(
-              { id: user.id, email: user.email },
-              { onConflict: "id", ignoreDuplicates: true }
-            );
-          if (ensureErr)
-            console.error("[auth/callback] ensure profile error:", ensureErr);
+            .select("id")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (!seeded) {
+            await supabase.auth.signOut();
+            return NextResponse.redirect(`${origin}/login?error=not_member`);
+          }
         }
       }
 
       return NextResponse.redirect(`${origin}${next}`);
-    }
   }
+
+  // No code and no session: a link sent by the login page carries the session
+  // in the URL fragment, which the server can't see. The browser keeps the
+  // fragment across this redirect, and /auth/confirm reads it (it sends the
+  // person to the login page if there's nothing there).
+  if (!code) return NextResponse.redirect(`${origin}/auth/confirm`);
 
   return NextResponse.redirect(`${origin}/login?error=link_expired`);
 }

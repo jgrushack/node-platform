@@ -3,6 +3,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import LoginPage from "../page";
 
 const signInWithOtp = vi.fn();
+vi.mock("@/lib/supabase/link-sender", () => ({
+  createLinkSender: () => ({ auth: { signInWithOtp } }),
+}));
 const verifyOtp = vi.fn();
 
 vi.mock("next/navigation", () => ({
